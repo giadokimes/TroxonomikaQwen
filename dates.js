@@ -1,4 +1,5 @@
-/* Ημερομηνίες — αμείλικτες. Αργίες Ελλάδας + Ορθόδοξο Πάσχα. */
+/* Ημερομηνίες — αμείλικτες. Αργίες Ελλάδας + Ορθόδοξο Πάσχα.
+   Πρωτόκολλο: ΜΟΝΟ τα δύο τρέχοντα προθέματα. Τα αποθηκευμένα δεν αλλάζουν ποτέ. */
 window.TROXO_DATES = (() => {
 'use strict';
 const iso = d => d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
@@ -25,13 +26,20 @@ function shiftF(s) { const d = new Date(s + 'T12:00:00'); while (isNonWorking(is
 function shiftB(s) { const d = new Date(s + 'T12:00:00'); while (isNonWorking(iso(d))) d.setDate(d.getDate() - 1); return iso(d); }
 function addDays(s, n, dir) { if (!s) return ''; const d = new Date(s + 'T12:00:00'); d.setDate(d.getDate() + Number(n)); return dir === 'backward' ? shiftB(iso(d)) : shiftF(iso(d)); }
 const isDue = s => !!s && s <= todayStr();
-/* Πρωτόκολλο: το έτος βγαίνει από τη ΣΗΜΕΡΙΝΗ ημερομηνία, όχι από την παραλαβή.
-   Τα αποθηκευμένα πρωτόκολλα δεν αλλάζουν ποτέ. */
 const yy2 = d => String(d || todayStr()).slice(2, 4);
+/* Μόνο δύο προθέματα, στο έτος της ΣΗΜΕΡΙΝΗΣ ημερομηνίας. */
 const PROTO_PREFIXES = yr => ['2515/11-' + yr + '/', '2517/4-' + yr + '/'];
-const splitProtocol = p => { p = String(p || '').trim().toUpperCase(); const m = /^(2515\/11-\d{2}\/|2517\/4-\d{2}\/)(.*)$/.exec(p); return m ? { prefix: m[1], num: m[2] } : { prefix: '', num: p }; };
-/* Αυτόματο πρόθεμα ΜΟΝΟ για 2 ή 3 ψηφία. Αρχικά μηδενικά διατηρούνται. */
-const autoPrefix = (n, yr) => { const s = String(n || '').replace(/\s/g, ''); if (!/^\d+$/.test(s)) return ''; const t = s.replace(/^0+/, '') || '0'; return t.length === 3 ? '2515/11-' + yr + '/' : t.length === 2 ? '2517/4-' + yr + '/' : ''; };
-const protoYears = () => { const y = new Date().getFullYear(); return [String(y).slice(2), String(y - 1).slice(2), String(y + 1).slice(2)]; };
-return { iso, todayStr, fmt, sd, plus, dayDiff, ageOf, easter, isHoliday, isWeekend, isNonWorking, addDays, isDue, yy2, PROTO_PREFIXES, splitProtocol, autoPrefix, protoYears };
+const protoYears = () => [String(new Date().getFullYear()).slice(2)];
+const splitProtocol = p => {
+  p = String(p || '').trim().toUpperCase();
+  const m = /^(2515\/11-\d{2}\/|2517\/4-\d{2}\/)(.*)$/.exec(p);
+  return m ? { prefix: m[1], num: m[2] } : { prefix: '', num: p };
+};
+/* Μέτρηση ψηφίων ΟΠΩΣ πληκτρολογούνται — τα αρχικά μηδενικά μετράνε. */
+const autoPrefix = (n, yr) => {
+  const s = String(n || '').replace(/\s/g, '');
+  if (!/^\d+$/.test(s)) return '';
+  return s.length === 3 ? '2515/11-' + yr + '/' : s.length === 2 ? '2517/4-' + yr + '/' : '';
+};
+return { iso, todayStr, fmt, sd, plus, dayDiff, ageOf, easter, isHoliday, isWeekend, isNonWorking, addDays, isDue, yy2, PROTO_PREFIXES, protoYears, splitProtocol, autoPrefix };
 })();
