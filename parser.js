@@ -1,26 +1,27 @@
-/* Parser εγγράφων (MakeACopy). Ψηφοφορία πολλαπλών περασμάτων, διορθώσεις OCR,
-   ολόκληρη οδός στον τόπο, αποστολέας πάνω από το «ΠΡΟΣ». Δεν αγγίζει το πρωτόκολλό μας. */
+/* Parser εγγράφων (MakeACopy). Ψηφοφορία περασμάτων, διορθώσεις OCR,
+   ολόκληρη οδός στον τόπο, αποστολέας πάνω από το «ΠΡΟΣ».
+   Δεν αγγίζει ποτέ το δικό μας πρωτόκολλο. */
 window.OcrParser = (() => {
 'use strict';
-const T = window.TROXO, D = window.TROXO_DATES;
+const T = window.TROXO;
 const CITY_TITLE = (T && T.cityTitle) || {};
 const SERVICES = (T && T.services) || [];
 const fold = s => String(s ?? '').toUpperCase()
   .replace(/[A-Z]/g, c => ({A:'Α',B:'Β',E:'Ε',Z:'Ζ',H:'Η',I:'Ι',K:'Κ',M:'Μ',N:'Ν',O:'Ο',P:'Ρ',T:'Τ',Y:'Υ',X:'Χ'}[c] || c))
   .normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+/* Το \b της JS είναι ASCII-only — δεν δουλεύει με ελληνικά. Ρητά lookarounds. */
+const NB = '(?<![Α-Ωα-ωA-Za-z0-9])';
+const NA = '(?![Α-Ωα-ωA-Za-z0-9])';
 
-/* --- OCR: μόνο φωνήεντα/σύμβολα που ΔΕΝ αλλάζουν ελληνικά σύμφωνα --- */
 function ocrFix(s) {
   return String(s || '')
     .replace(/×\s*\/\s*θ/gi, 'χ/θ')
-    .replace(/χ\s*\/\s*[θ0Θ]/g, 'χ/θ')
-    .replace(/Π\s*\.\s*Ε\s*\.\s*0/g, 'Π.Ε.0')
+    .replace(/χ\s*\/\s*[0Θ]/g, 'χ/θ')
     .replace(/([ΠΝΕΑΘΜ])\s*\.\s*([ΕΑΟ])\s*\.\s*0/g, '$1.$2.0')
-    .replace(/\b0\b(?=\s*(?:χλμ|χ\/θ))/g, 'ο')
+    .replace(/(?<!\d)0(?=\s*(?:χλμ|χ\/θ))/g, 'ο')
     .replace(/(\d{1,2}):[ΑA](\d)/g, '$1:4$2')
-    .replace(/(\d{1,2})[.·](\d{2})\s*(?=\D|$)/g, (m, a, b) => (+a <= 23 && +b <= 59) ? a + ':' + b : m)
-    .replace(/\bσυς\b/gi, 'στις')
-    .replace(/\bτηv\b/gi, 'την');
+    .replace(new RegExp(NB + 'συς' + NA, 'gi'), 'στις')
+    .replace(new RegExp(NB + 'τηv' + NA, 'gi'), 'την');
 }
 function prepare(text) {
   const orig = ocrFix(String(text || '').replace(/\[[^\]]*\]/g, ' ')).replace(/\s+/g, ' ').trim();
@@ -47,9 +48,9 @@ function findPlate(f) {
       if (m) { const p = cand(m[1] + '-' + m[2]); if (p) return p; }
     }
   }
-  let m; const d = /(?<![A-Za-zΑ-Ωα-ω0-9])([Α-ΩA-Z]{3})\s*[-‐‑‒–—]\s*([0-9]{4})(?![0-9])/g;
+  let m; const d = new RegExp(NB + '([Α-ΩA-Z]{3})\\s*[-‐‑‒–—]\\s*([0-9]{4})(?![0-9])', 'g');
   while ((m = d.exec(f))) { const p = cand(m[1] + '-' + m[2]); if (p) return p; }
-  const p2 = /(?<![A-Za-zΑ-Ωα-ω0-9])([Α-ΩA-Z]{3})\s?([0-9]{4})(?![A-Za-zΑ-Ωα-ω0-9])/g;
+  const p2 = new RegExp(NB + '([Α-ΩA-Z]{3})\\s?([0-9]{4})' + NA, 'g');
   while ((m = p2.exec(f))) { const p = cand(m[1] + '-' + m[2]); if (p) return p; }
   return null;
 }
@@ -67,7 +68,7 @@ function findDays(f, warn) {
   if (m) { warn.push('Ημέρες: βρέθηκε μόνο αριθμητικά (' + m[1] + '). Επιβεβαίωσε από το έγγραφο.'); return +m[1]; }
   warn.push('Ημέρες αφαίρεσης: δεν βρέθηκαν.'); return null;
 }
-/* --- Τόπος: ολόκληρη η φράση μετά τη χιλιομετρική θέση, με τόνους --- */
+/* --- Τόπος --- */
 const ABBR = [
   [/Π\s*\.\s*Ε\s*\.\s*Ο\s*\.?/g, 'Π.Ε.Ο.'],
   [/Ν\s*\.\s*Ε\s*\.\s*Ο\s*\.\s*Α\s*\.\s*Κ\s*\.?/g, 'Ν.Ε.Ο.Α.Κ.'],
@@ -78,10 +79,11 @@ const ABBR = [
   [/(?<![Α-Ω])Θ\s*\.\s*Α\s*\.?(?![Α-Ω])/g, 'Θ.Α.']
 ];
 const STOP = /\s*(?:,|;|\sκαι\s+ωρα|\sδιαπιστωθηκε|\sβεβαιωθηκε|\sκατα\s+παραβαση|\sπροβειτε|\sπαρακαλουμε|\sγια\s+χρονικο|\sκαθωτι|\sμε\s+στοιχεια|\sεντος|\sστο\s+σημειο|\sο\s+οδηγος|\sμε\s+ταχυτητα)/i;
+/* Καθάρισμα ΠΡΙΝ την κανονικοποίηση, ώστε να μη χαθεί η τελεία συντομογραφίας. */
 function tidyRoad(s) {
-  let out = String(s || '');
+  let out = String(s || '').replace(/\s*[-–—]\s*/g, ' - ').replace(/\s+/g, ' ').replace(/[.\s]+$/, '').trim();
   ABBR.forEach(([re, rep]) => { out = out.replace(re, rep); });
-  return out.replace(/\s*[-–—]\s*/g, ' - ').replace(/\s+/g, ' ').replace(/[.\s]+$/, '').trim();
+  return out.trim();
 }
 function findPlace(flat, orig, warn) {
   const plusM = flat.match(/(\d{1,3})\s*\+\s*(\d{1,3})/);
@@ -115,20 +117,18 @@ function findPlace(flat, orig, warn) {
   }
   return null;
 }
-/* --- Άρθρο: μόνο βασικός αριθμός. ΟΧΙ αυθαίρετο 4ψήφιο fallback. --- */
+/* --- Άρθρο: μόνο βασικός αριθμός --- */
 function findArticle(f) {
   let m = f.match(/αρθρ(?:ου|ο|ων|ος)?\.?\s*(\d{1,3})(?![0-9])/i);
   if (m && +m[1] <= 150) return { base: m[1], raw: m[0].trim() };
-  m = f.match(/\bαρ\.\s*(\d{1,3})(?![0-9])/i);
+  m = f.match(new RegExp(NB + 'αρ\\.\\s*(\\d{1,3})(?![0-9])', 'i'));
   if (m && +m[1] <= 150) return { base: m[1], raw: m[0].trim() };
   m = f.match(/(?<!\d)(\d{1,3})\s*[§ςσ]\s*\d/i);
   if (m && +m[1] <= 150) return { base: m[1], raw: m[0].trim() };
-  /* 24ς9αγ / 2489αγ: μόνο όταν ακολουθεί «του Κ.Ο.Κ.» ή «του Ν.» — όχι οπουδήποτε */
   m = f.match(/(?<!\d)(\d{2})[§ςσ5]?(\d{1,2})([α-ω]{1,3})(?![α-ω\d])\s*(?:του\s+)?(?:κ\.?\s*ο\.?\s*κ|ν\.?\s*\d{4})/i);
   if (m && +m[1] <= 150) return { base: m[1], raw: m[0].trim() };
   return null;
 }
-/* --- Ημερομηνία: «βεβαιώθηκε την» υπερισχύει --- */
 function findDate(f) {
   let m = f.match(/βεβαιωθ(?:ηκε|εισα|εν)\s*(?:την\s*)?(\d{1,2})[\/.\-](\d{1,2})[\/.\-](\d{4})/i);
   if (m) return { d: isoP(m[1], m[2], m[3]), guess: false };
@@ -141,25 +141,25 @@ function findDate(f) {
   m = f.match(/(\d{1,2})[\/.\-](\d{1,2})[\/.\-](\d{4})/);
   return m ? { d: isoP(m[1], m[2], m[3]), guess: false } : null;
 }
-/* --- Υπηρεσία ανάθεσης: πάνω από το «ΠΡΟΣ». Μοναδική αντιστοίχιση στον κατάλογο. --- */
+/* --- Υπηρεσία ανάθεσης --- */
 function normService(name) {
   const k = fold(name).replace(/[^Α-Ω0-9]/g, '');
   const hits = SERVICES.filter(s => fold(s.name).replace(/[^Α-Ω0-9]/g, '') === k);
   return hits.length === 1 ? hits[0].name : null;
 }
-function findService(flat, orig) {
+function findService(flat) {
   const pats = [
     { re:/ΥΠΟΔΙΕΥΘΥΝΣΗ\s+ΤΡΟΧΑΙΑΣ\s+([Α-Ω]{3,})/gi, full:'Υποδιεύθυνση Τροχαίας' },
     { re:/ΔΙΕΥΘΥΝΣΗ\s+ΤΡΟΧΑΙΑΣ\s+([Α-Ω]{3,})/gi, full:'Διεύθυνση Τροχαίας' },
     { re:/ΤΜΗΜΑ\s+ΤΡΟΧΑΙΑΣ\s+([Α-Ω]{3,})/gi, full:'Τμήμα Τροχαίας' },
     { re:/Τ\s*\.\s*Τ\s*\.\s*([Α-Ω]{3,})/gi, full:'Τμήμα Τροχαίας' },
-    { re:/\bΤΤ\s+([Α-Ω]{3,})/gi, full:'Τμήμα Τροχαίας' },
+    { re:new RegExp(NB + 'ΤΤ\\s+([Α-Ω]{3,})', 'gi'), full:'Τμήμα Τροχαίας' },
     { re:/ΑΣΤΥΝΟΜΙΚΟ\s+ΤΜΗΜΑ\s+([Α-Ω]{3,})/gi, full:'Αστυνομικό Τμήμα' },
     { re:/Α\s*\.\s*Τ\s*\.\s*([Α-Ω]{3,})/gi, full:'Αστυνομικό Τμήμα' },
-    { re:/\bΑΤ\s+([Α-Ω]{3,})/gi, full:'Αστυνομικό Τμήμα' }
+    { re:new RegExp(NB + 'ΑΤ\\s+([Α-Ω]{3,})', 'gi'), full:'Αστυνομικό Τμήμα' }
   ];
   const BAD = /^(ΚΑΛΑΜΑΡΙΑΣ|ΚΑΛΑΜΑΡΙΑ|ΑΜΕΣΑ|ΠΡΟΒΕΙΤΕ|ΣΤΗΝ|ΤΟΥ|ΤΗΣ|ΠΡΟΣ)$/;
-  const prosIdx = flat.search(/\bΠΡΟΣ\b/);
+  const prosIdx = flat.search(new RegExp(NB + 'ΠΡΟΣ' + NA));
   const found = [];
   for (const p of pats) {
     let m; while ((m = p.re.exec(flat))) {
@@ -184,21 +184,23 @@ const nameOk = t => {
   const L = [...u];
   return 1 - L.filter(c => /[ΑΕΙΟΥΩ]/.test(c)).length / L.length <= 0.85;
 };
-function findOwner(flat, orig) {
+/* Το όνομα και το πατρώνυμο βγαίνουν από το flat (χωρίς τόνους), ώστε το
+   .toUpperCase() να μη μετατρέψει το «ά» σε «Ά» και σπάσει τις συγκρίσεις. */
+function findOwner(flat) {
   const re = /(?:στοιχεια\s+)?[α-ω]{0,4}διοκ[α-ω]{0,12}/ig; let m;
   while ((m = re.exec(flat))) {
-    const s = m.index + m[0].length, tail = flat.slice(s, s + 240), tailO = orig.slice(s, s + 240);
-    const toks = tail.split(/[^Α-Ωα-ω]+/).filter(Boolean).map(x => x.toUpperCase());
+    const s = m.index + m[0].length;
+    const up = flat.slice(s, s + 260).toUpperCase();
+    const toks = up.split(/[^Α-Ω]+/).filter(Boolean);
     const parts = [];
-    for (const t of toks) { if (/^(ΤΟΥ|ΤΗΣ)$/.test(t)) break; if (nameOk(t)) parts.push(t); else if (parts.length) break; }
-    if (parts.length >= 2) {
-      const up = tail.toUpperCase(), last = parts[Math.min(parts.length, 3) - 1], idx = up.indexOf(last);
-      const rest = idx >= 0 ? up.slice(idx + last.length) : up, restO = idx >= 0 ? tailO.slice(idx + last.length) : tailO;
-      const pat = rest.match(/(?:ΤΟΥ|ΤΗΣ)\s+([Α-Ω]{3,})/);
-      let patron = null;
-      if (pat) { const pi = rest.indexOf(pat[1]); patron = pi >= 0 ? restO.slice(pi, pi + pat[1].length) : pat[1]; }
-      return { name: parts.slice(0, 3).join(' '), patronymic: patron, index: m.index };
-    }
+    for (const t of toks) { if (t === 'ΤΟΥ' || t === 'ΤΗΣ') break; if (nameOk(t)) parts.push(t); else if (parts.length) break; }
+    if (parts.length < 2) continue;
+    const name = parts.slice(0, 3).join(' ');
+    const last = parts[Math.min(parts.length, 3) - 1];
+    const li = up.indexOf(last);
+    const rest = li >= 0 ? up.slice(li + last.length) : up;
+    const pm = /(?:^|[^Α-Ω])(ΤΟΥ|ΤΗΣ)\s+([Α-Ω]{3,})/.exec(rest);
+    return { name, patronymic: pm ? pm[2] : null, index: m.index };
   }
   return null;
 }
@@ -206,8 +208,8 @@ function findOwner2(flat) {
   const m = flat.match(/β\)\s*([^,]+?)(?:,\s*κατοικοι|,\s*κατοικ|$)/i);
   if (!m) return null;
   const parts = [];
-  for (const t of m[1].split(/[^Α-Ωα-ω]+/).filter(Boolean).map(x => x.toUpperCase())) {
-    if (/^(ΤΟΥ|ΤΗΣ)$/.test(t)) break;
+  for (const t of m[1].toUpperCase().split(/[^Α-Ω]+/).filter(Boolean)) {
+    if (t === 'ΤΟΥ' || t === 'ΤΗΣ') break;
     if (nameOk(t)) parts.push(t); else if (parts.length) break;
   }
   return parts.length >= 2 ? parts.slice(0, 3).join(' ') : null;
@@ -216,18 +218,16 @@ function findAddress(flat, orig, oi) {
   if (oi == null) return null;
   const tf = flat.slice(oi, oi + 420), to = orig.slice(oi, oi + 420);
   const tone = s => { const p = tf.indexOf(s); return p >= 0 ? to.slice(p, p + s.length) : s; };
-  /* Αγνόηση νομού μετά την πόλη: «Καλαμαριάς Θεσσαλονίκης, Ανδρούτσου 9» */
   let m = tf.match(/κατοικ(?:ος|ου|ο|οι)?\s+([Α-Ωα-ω]{3,})(?:[\s,]+[Α-Ωα-ω]{4,})?[\s,]+(?:οδ(?:ος|ου|ο)?\s+)?([^,.\n]{3,50}?)\s+(\d+[Α-Ω]?(?:\s*[-–]\s*\d+)?)/i);
   if (m) return { city: m[1].toUpperCase(), street: tone(m[2].trim()), number: m[3] };
   m = tf.match(/οδ(?:ος|ου|ο)?\s+([^,.\n]{3,50}?)\s+(\d+[Α-Ω]?)/i);
   if (m) return { city: null, street: tone(m[1].trim()), number: m[2] };
   return null;
 }
-/* --- Ανά πέρασμα --- */
 function parseOne(rawText) {
   const warn = [], info = [], { orig, flat } = prepare(rawText), f = {}; let m;
   f.plate = findPlate(flat);
-  f.service = findService(flat, orig);
+  f.service = findService(flat);
   if (/διοικητικη\s+αποφαση|αποφαση\s+επιβολης/i.test(flat)) f.docType = 'Απόφαση';
   else if (/παραλαβη\s+εγγραφου/i.test(flat)) f.docType = 'Παραλαβή εγγράφου';
   else if (/πραξη\s+βεβαιωσης|κληση/i.test(flat)) f.docType = 'Κλήση';
@@ -253,11 +253,10 @@ function parseOne(rawText) {
   if (m) f.fine = m[1];
   m = flat.match(/Ν\.?\s*\d{4}\s*\/\s*[\d.\-]*\d{4}/i);
   if (m) info.push('Νόμος: ' + m[0].trim());
-  const om = findOwner(flat, orig);
+  const om = findOwner(flat);
   const ai = om ? om.index : (flat.indexOf('κατοικ') >= 0 ? flat.indexOf('κατοικ') : 0);
   f.address = findAddress(flat, orig, ai);
-  f.owner = om ? om.name + (om.patronymic ? ' ΤΟΥ ' + om.patronymic.toUpperCase() : '') : null;
-  f.ownerNoPat = om ? om.name : null;
+  f.owner = om ? om.name + (om.patronymic ? ' ΤΟΥ ' + om.patronymic : '') : null;
   f.hasPat = !!(om && om.patronymic);
   f.owner2 = findOwner2(flat);
   const veh = flat.match(/(Ι\.?\s?Χ\.?\s?Ε\.?|Ι\.?\s?Χ\.?\s?Φ\.?|Ε\.?\s?Δ\.?\s?Χ\.?|Φ\.?\s?Δ\.?\s?Χ\.?|ΕΠΗΟ|ΔΙΚΥΚΛ\w*|ΜΟΤΟΣΙΚΛ\w*|ΜΟΤΟΠΟΔΗΛΑΤ\w*|ΛΕΩΦΟΡΕΙ\w*|ΦΟΡΤΗΓ\w*)/i);
@@ -270,7 +269,6 @@ function parseOne(rawText) {
   f.noPay = /δεν\s+ειναι\s+υποχρεωτικο[^)]{0,80}αποδοση/i.test(flat);
   return { f, warn, info };
 }
-/* --- Ψηφοφορία --- */
 function splitPasses(text) {
   const parts = String(text || '').split(/\n\s*\n|\[[^\]]*\]/).map(x => x.trim()).filter(x => x.length > 40);
   return parts.length > 1 ? parts : [String(text || '')];
@@ -289,7 +287,7 @@ function vote(vals, min) {
 }
 function parseDocument(rawText) {
   const rs = splitPasses(rawText).map(parseOne);
-  const F = rs.map(r => r.f), single = rs.length === 1, min = single ? 1 : 2;
+  const F = rs.map(r => r.f), min = rs.length === 1 ? 1 : 2;
   const pick = (fn, ok) => vote(F.map(fn).filter(v => v !== null && v !== undefined && (!ok || ok(v))), min);
   const f = {}, warn = [], info = [];
   f.plate = pick(x => x.plate);
@@ -303,7 +301,7 @@ function parseDocument(rawText) {
   f.vDate = real || pick(x => x.vDate);
   if (!real && f.vDate) warn.push('Ημερομηνία παράβασης: εικασία από την πράξη — έλεγξέ την.');
   f.time = pick(x => x.time);
-  f.place = pick(x => x.place, p => p && p.length >= 4 && p.length <= 120);
+  f.place = pick(x => x.place, p => p && p.length >= 4 && p.length <= 140);
   if (!f.place) warn.push('Τόπος: δεν βρέθηκε με βεβαιότητα.');
   f.speed = pick(x => x.speed);
   f.vText = pick(x => x.vText, t => t && t.length <= 160);
@@ -312,8 +310,10 @@ function parseDocument(rawText) {
   f.fine = pick(x => x.fine);
   f.owner = pick(x => x.owner, n => n && n.split(/\s+ΤΟΥ\s+|\s+ΤΗΣ\s+/)[0].split(' ').every(nameOk));
   f.hasPat = F.some(x => x.owner && x.owner === f.owner && x.hasPat);
-  if (f.owner) { warn.push('Ονοματεπώνυμο: ' + f.owner.split(/\s+ΤΟΥ\s+/)[0] + ' — επιβεβαίωσε γράμμα προς γράμμα.'); if (!f.hasPat) warn.push('Πατρώνυμο: δεν βρέθηκε — συμπλήρωσε «… ΤΟΥ …».'); }
-  else warn.push('Ονοματεπώνυμο: δεν βρέθηκε.');
+  if (f.owner) {
+    warn.push('Ονοματεπώνυμο: ' + f.owner.split(/\s+ΤΟΥ\s+/)[0] + ' — επιβεβαίωσε γράμμα προς γράμμα.');
+    if (!f.hasPat) warn.push('Πατρώνυμο: δεν βρέθηκε — συμπλήρωσε «… ΤΟΥ …».');
+  } else warn.push('Ονοματεπώνυμο: δεν βρέθηκε.');
   f.owner2 = pick(x => x.owner2);
   const same = F.filter(x => x.owner === f.owner);
   f.address = (same.find(x => x.address && x.address.street) || same.find(x => x.address) || {}).address || null;
@@ -361,5 +361,5 @@ function toForm(res) {
   if (f.noPay) o.notes.push('ΑΠΟΔΟΣΗ ΧΩΡΙΣ ΠΛΗΡΩΜΗ');
   return o;
 }
-return { parseDocument, toForm, prepare, normService };
+return { parseDocument, toForm, prepare, normService, tidyRoad };
 })();
