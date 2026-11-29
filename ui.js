@@ -5,13 +5,12 @@ const A = window.TROXO_APP;
 if (!A) { document.body.insertAdjacentHTML('afterbegin', '<div class="strip err"><span>Λείπει το app.js.</span></div>'); return; }
 const D = A.D, FL = A.FL, P = window.OcrParser, DX = window.TROXO_DOCX;
 const { $, esc, clone, cap1, normPlate, fold, normText, baseArticle, lastBy, get, save, act, toast, wiz, dv, dIn, dateWiz, migrate } = A;
-const { iso, todayStr, fmt, sd, ageOf, addDays, yy2, PROTO_PREFIXES, splitProtocol, autoPrefix, protoYears } = D;
+const { iso, todayStr, fmt, sd, ageOf, addDays, yy2, PROTO_PREFIXES, protoYears, splitProtocol, autoPrefix } = D;
 const { ST, FOLDERS, REMS, BLANK_DATES, FINAL, phoneList, lastAppt, liveAppt, lastProof, proofNo,
   groupOf, GRP, ACTIONABLE, groupSort, toneOf, invDone, dueOf, pendingLabel, whenText, stepInfo,
-  inviteMissing, timeline, stOf } = FL;
+  inviteMissing, hasPatronymic, timeline, stOf } = FL;
 const { CATALOG, CATS, SERVICES, VIOL, FREQ_MAP } = A;
 
-/* ---------- μικρά βοηθήματα εμφάνισης ---------- */
 const stepPct = c => { const { S, i } = stepInfo(c); return Math.max(6, Math.round(100 * i / S.length)); };
 const stepper = c => { const { S, i } = stepInfo(c);
   return `<div class="steps"><div class="bar">${S.map((l, k) => `<i class="${k < i ? 'd' : k === i ? 'c' : ''}"></i>`).join('')}</div><span>${esc(c.state === 'closed' ? 'Ολοκληρώθηκε' : 'Βήμα ' + (i + 1) + ' από ' + S.length + ' · ' + S[i] + ' · προσκλήσεις ' + invDone(c) + '/3')}</span></div>`; };
@@ -49,8 +48,6 @@ const safeRow = (c, b, k) => {
   try { return rowHTML(c, b, k); }
   catch (e) { console.error(e); return `<div class="rc o" data-open="${c.id}"><div class="rc-m"><div class="rc-t">${plateChip(c.plate, 'sm')}<span class="nm">${esc(c.name)}</span></div><div class="rc-s">Σφάλμα εμφάνισης</div></div></div>`; }
 };
-
-/* ---------- λίστες ---------- */
 function renderToday() {
   const g = {};
   A.cases.forEach(c => { const k = groupOf(c); if (k) (g[k] = g[k] || []).push(c); });
@@ -124,15 +121,9 @@ function renderMenu() {
   const last = localStorage.getItem(A.LSK_BAK);
   $('#lastBackup').textContent = last ? 'Τελευταίο: ' + new Date(Number(last)).toLocaleDateString('el-GR') : 'Δεν έχει γίνει ακόμα';
   const act = A.cases.filter(c => c.state !== 'closed').length;
-  $('#menuSum').textContent = act + ' ενεργές · ' + (A.cases.length - act) + ' ολοκληρωμένες υποθέσεις';
-  $('#freqList').innerHTML = VIOL.map(v => {
-    const m = FREQ_MAP[v] || { article:'', n:0 };
-    return `<div><span>${esc(v)}</span>${m.article ? `<code>άρθρο ${esc(m.article)}</code>` : '<code class="none">χειροκίνητα</code>'}</div>`;
-  }).join('');
-  $('#catCount').innerHTML = CATS.map(c => `<i>${esc(c)} ${CATALOG.filter(v => v.cat === c).length}</i>`).join('')
-    + (CATALOG.length ? `<i style="color:var(--cyan)">σύνολο ${CATALOG.length}</i>` : '<i style="color:var(--red)">κατάλογος μη διαθέσιμος</i>');
-  $('#srcNote').textContent = (A.T ? 'violations.js ' + (A.T.dataVersion || '—') + ' · ' + (A.T.source || '') : '⚠ ' + A.DATA_ERR)
-    + ' · app ' + A.REL + '. Υπηρεσίες: ' + SERVICES.length + ' (συγχώνευση +' + (A.T && A.T.merged || 0) + '), ' + A.SVC_INDEX.length + ' ενότητες με σύνδεσμο.';
+  const src = A.T ? ('violations ' + (A.T.dataVersion || '—')) : '⚠ ' + A.DATA_ERR;
+  $('#menuSum').innerHTML = `${act} ενεργές · ${A.cases.length - act} ολοκληρωμένες<br>
+    <span style="font-size:11px">${esc(src)} · app ${esc(A.REL)} · ${CATALOG.length} παραβάσεις · ${SERVICES.length} υπηρεσίες · ${A.SVC_INDEX.length} ενότητες</span>`;
 }
 const evText = r => `${r.t} στις ${sd(r.d)}` + (r.res ? ` (${r.res})` : '') + (r.note ? ` (${r.note})` : '');
 const calLink = c => {
@@ -147,7 +138,7 @@ function detailHTML(c) {
   const nl = pendingLabel(c), wt = whenText(c), tl = timeline(c);
   const nO = A.cases.filter(x => x.id !== c.id && normPlate(x.plate) === normPlate(c.plate)).length;
   const nP = A.cases.filter(x => x.id !== c.id && fold(x.name) === fold(c.name)).length;
-  const hit = A.serviceByFold(c.service), miss = inviteMissing(c);
+  const hit = A.serviceByFold(c.service);
   let sec = '';
   if (c.state === 'appointment') sec += `<a class="btn ghost" target="_blank" rel="noopener" href="${esc(calLink(c))}">Προσθήκη στο Google Calendar</a>`;
   A.secondary(c).forEach((x, i) => { sec += `<button class="btn ghost" data-b="${c.id}|${i}">${esc(x[0])}</button>`; });
@@ -178,7 +169,6 @@ function detailHTML(c) {
       ${a ? `<button class="btn pri big" data-a="${c.id}">${esc(a[0])}</button>` : (nl ? `<strong>${esc(nl)}</strong>` : '')}
       ${wt ? `<span>${esc(wt)}</span>` : ''}${apptTag(c) ? `<span>${esc(apptTag(c))}</span>` : ''}</div>
     ${apptBtn}
-    ${miss.length && c.state !== 'closed' ? `<div class="mvbox" style="flex-direction:column;align-items:flex-start"><span><b>Λείπουν για την πρόσκληση (εκδίδεται με παύλες):</b></span><ul class="misslist">${miss.map(x => `<li>${esc(x)}</li>`).join('')}</ul><button class="btn ghost sm" data-e="${c.id}">Συμπλήρωση τώρα</button></div>` : ''}
     ${c.moveTo ? `<div class="mvbox"><span>Μετακίνηση φακέλου: <b>${esc(c.moveTo)}</b></span><button class="btn ghost" data-mv="${c.id}">Μετακινήθηκε</button></div>` : ''}
     ${stepper(c)}
     ${sec ? `<details class="more"><summary>Άλλες ενέργειες</summary><div class="sec">${sec}</div></details>` : ''}
@@ -281,6 +271,43 @@ E.plate.addEventListener('input', e => {
   el.setSelectionRange(np, np); checkPlate(el.value);
 });
 
+/* --- υπενθυμίσεις ανά πεδίο (μόνο σε επεξεργασία υπάρχουσας) --- */
+const H = {};
+function setupHints() {
+  Object.values(H).forEach(el => el.remove());
+  for (const k in H) delete H[k];
+  const add = (input, key) => {
+    const lab = input.closest('label') || input.parentNode;
+    const s = document.createElement('small');
+    s.className = 'fhint'; s.hidden = true; s.textContent = 'Λείπει για την πρόσκληση';
+    lab.appendChild(s); H[key] = s;
+  };
+  add(E.plate, 'plate'); add(E.name, 'name'); add($('#fService'), 'service');
+  add(E.protocolNum, 'protocol'); add(E.address, 'address');
+  add(E.vDate, 'vDate'); add(E.vArticle, 'vArticle'); add(E.vPlace, 'vPlace');
+}
+function updateHints() {
+  if (!H.plate) return;
+  const c = F.dataset.id ? get(F.dataset.id) : null;
+  const on = !!c && c.state !== 'closed';
+  const set = (el, missing, msg) => { el.hidden = !on || !missing; if (msg) el.textContent = msg; };
+  set(H.plate, !normPlate(E.plate.value), 'Λείπει για την πρόσκληση');
+  const nm = E.name.value.trim();
+  const noPat = !!nm && !hasPatronymic(nm);
+  set(H.name, !nm || noPat, !nm ? 'Λείπει για την πρόσκληση' : 'Λείπει το πατρώνυμο (… ΤΟΥ …)');
+  set(H.service, !normText(E.service.value), 'Λείπει για την πρόσκληση');
+  set(H.protocol, !buildProtocol(), 'Λείπει για την πρόσκληση');
+  set(H.address, !E.address.value.trim(), 'Λείπει για την πρόσκληση');
+  const miss = [!E.vDate.value, !baseArticle(E.vArticle.value), !E.vPlace.value.trim()];
+  set(H.vDate, miss[0], 'Λείπει για την πρόσκληση');
+  set(H.vArticle, miss[1], 'Λείπει για την πρόσκληση');
+  set(H.vPlace, miss[2], 'Λείπει για την πρόσκληση');
+  const n = miss.filter(Boolean).length;
+  const sum = $('#advViolSum');
+  if (sum) sum.innerHTML = 'Στοιχεία παράβασης (για την πρόσκληση)' + (on && n ? ` <span class="advmiss">· ${n} λείπουν</span>` : '');
+}
+F.addEventListener('input', updateHints);
+
 /* --- προτάσεις παράβασης --- */
 let violCat = '';
 function renderViolChips() {
@@ -324,6 +351,7 @@ $('#violSugL').addEventListener('click', e => {
   const p = $('#violPicked');
   p.innerHTML = `<span>✓</span><span>${v.base ? `Άρθρο <code>${esc(v.base)}</code>` : 'Χωρίς αριθμό άρθρου ΚΟΚ — συμπλήρωσέ το χειροκίνητα'} · ${esc(v.article)}<br>Οι ημέρες και το «Προς αφαίρεση» <b>δεν άλλαξαν</b>.</span>`;
   p.hidden = false; $('#violSug').hidden = true;
+  updateHints();
   toast(v.base ? 'Συμπληρώθηκε άρθρο ' + v.base : 'Επιλέχθηκε παράβαση χωρίς αριθμό άρθρου', 'ok');
 });
 $('#violSugX').onclick = () => { $('#violSug').hidden = true; };
@@ -360,6 +388,7 @@ function applySvc(name, scope) {
     const hit = A.serviceByFold(name), i = $('#svcInfo');
     if (hit) { i.innerHTML = svcInfoHtml(hit); i.hidden = false; } else i.hidden = true;
   }
+  updateHints();
 }
 $('#svcSugL').addEventListener('click', e => { const b = e.target.closest('[data-svc]'); if (b) applySvc(b.dataset.svc, 'main'); });
 $('#oosSugL').addEventListener('click', e => { const b = e.target.closest('[data-svc]'); if (b) applySvc(b.dataset.svc, 'oos'); });
@@ -370,7 +399,6 @@ $('#fService').addEventListener('focus', () => renderSvcSug('main'));
 $('#fOosDest').addEventListener('input', () => renderSvcSug('oos'));
 $('#fOosDest').addEventListener('focus', () => renderSvcSug('oos'));
 
-/* --- πεδία ημερομηνιών / επικοινωνίας --- */
 const DF = { searchFound:'d_searchFound', searchNone:'d_searchNone', inv1Create:'d_inv1Create', inv1Send:'d_inv1Send', inv1Proof:'d_inv1Proof', inv1Res:'d_inv1Res', inv2Create:'d_inv2Create', inv2Send:'d_inv2Send', inv2Proof:'d_inv2Proof', inv2Res:'d_inv2Res', inv3Create:'d_inv3Create', inv3Send:'d_inv3Send', inv3Proof:'d_inv3Proof', inv3Res:'d_inv3Res', susp:'d_susp', return:'d_return', polRem:'d_polRem', returned:'d_returned', polRet:'d_polRet', docRecv:'d_docRecv', oos:'d_oos', oosDest:'d_oosDest', oosReason:'d_oosReason', complaint:'d_complaint', closed:'d_closed', closedKind:'d_closedKind' };
 const DL = { searchFound:'Βρέθηκε τηλέφωνο', searchNone:'Δεν βρέθηκε τηλέφωνο', susp:'Αφαίρεση', polRem:'POL αφαίρεσης', returned:'Απόδοση', polRet:'POL απόδοσης', docRecv:'Παραλαβή εγγράφου', oos:'Εκτός αρμοδιότητας', oosDest:'Υπηρεσία προορισμού', oosReason:'Αιτιολογία', complaint:'Μήνυση', closed:'Κλείσιμο', closedKind:'Είδος κλεισίματος' };
 [1, 2, 3].forEach(n => { DL['inv' + n + 'Create'] = n + 'η δημιουργία'; DL['inv' + n + 'Send'] = n + 'η αποστολή'; DL['inv' + n + 'Proof'] = n + 'ο αποδεικτικό'; DL['inv' + n + 'Res'] = n + 'ο αποδεικτικό (αποτέλεσμα)'; });
@@ -378,7 +406,7 @@ F.querySelectorAll('.adv input[type=date]:not([readonly])').forEach(inp => {
   const w = document.createElement('span'); w.className = 'dw';
   inp.parentNode.insertBefore(w, inp); w.append(inp);
   const b = document.createElement('button'); b.type = 'button'; b.className = 'clr'; b.textContent = 'Καθαρισμός';
-  b.onclick = () => { inp.value = ''; }; w.append(b);
+  b.onclick = () => { inp.value = ''; updateHints(); }; w.append(b);
 });
 const CALLOPT = [['noanswer','Δεν απάντησε'], ['informed','Δεν έκλεισε ραντεβού'], ['booked','Έκλεισε ραντεβού']];
 const callRow = k => `<div class="er"><input type="date" class="cd" value="${esc(k.d || '')}"><select class="cr">${CALLOPT.map(o => `<option value="${o[0]}"${o[0] === k.r ? ' selected' : ''}>${o[1]}</option>`).join('')}</select><button type="button" class="x" aria-label="Διαγραφή">×</button></div>`;
@@ -395,11 +423,10 @@ F.addEventListener('click', e => { const x = e.target.closest('.er .x'); if (x) 
 $('#addCall').onclick = () => $('#callRows').insertAdjacentHTML('beforeend', callRow({ d:todayStr(), r:'noanswer' }));
 $('#addAppt').onclick = () => $('#apptRows').insertAdjacentHTML('beforeend', apptRow({ b:todayStr(), d:'', s:'citizen' }));
 
-/* --- πρωτόκολλο --- */
+/* --- πρωτόκολλο: ΜΟΝΟ τα δύο τρέχοντα προθέματα --- */
 function fillProto(cur) {
-  const yrs = protoYears();
   const opts = [];
-  yrs.forEach(y => PROTO_PREFIXES(y).forEach(p => opts.push(p)));
+  protoYears().forEach(y => PROTO_PREFIXES(y).forEach(p => opts.push(p)));
   if (cur && !opts.includes(cur)) opts.unshift(cur);
   E.protocolPrefix.innerHTML = '<option value="">— πρόθεμα —</option>' + opts.map(v => `<option value="${esc(v)}">${esc(v)}</option>`).join('');
   E.protocolPrefix.value = cur || '';
@@ -408,11 +435,13 @@ const buildProtocol = () => { const n = String(E.protocolNum.value || '').replac
 E.protocolNum.addEventListener('input', () => {
   const raw = String(E.protocolNum.value || '').trim();
   const sp = splitProtocol(raw);
-  if (sp.prefix) { fillProto(sp.prefix); E.protocolNum.value = sp.num; return; }
-  if (E.protocolPrefix.value) return;
-  const p = autoPrefix(raw, yy2(todayStr()));
-  if (p) fillProto(p);
+  if (sp.prefix) { fillProto(sp.prefix); E.protocolNum.value = sp.num; updateHints(); return; }
+  if (!E.protocolPrefix.value) {
+    const p = autoPrefix(raw, yy2(todayStr()));
+    if (p) fillProto(p);
+  }
 });
+E.protocolPrefix.addEventListener('change', updateHints);
 E.service.addEventListener('change', () => { E.service.value = normText(E.service.value); });
 E.d_oosDest.addEventListener('change', () => { E.d_oosDest.value = normText(E.d_oosDest.value); });
 $('#fViol').onchange = () => {
@@ -420,6 +449,7 @@ $('#fViol').onchange = () => {
   const t = E.violationType.value, m = FREQ_MAP[t];
   if (m && m.article && (!E.vArticle.value.trim() || VIOL.some(v => FREQ_MAP[v] && FREQ_MAP[v].article && FREQ_MAP[v].article === E.vArticle.value.trim()))) E.vArticle.value = m.article;
   if (t === 'custom') { $('#violPicked').hidden = true; violCat = ''; setTimeout(() => $('#fViolOther').focus(), 60); }
+  updateHints();
 };
 $('#fFolder').onchange = toggles;
 
@@ -460,7 +490,10 @@ function openForm(id, adv) {
     fillProto(''); E.protocolNum.value = ''; E.address.value = '';
     $('#plateWarning').hidden = true; E.manualState.value = 'auto';
   }
-  toggles(); dlgF.showModal();
+  setupHints();
+  toggles();
+  updateHints();
+  dlgF.showModal();
 }
 A.openForm = openForm;
 const showV = v => !v ? '—' : /^\d{4}-\d{2}-\d{2}$/.test(v) ? sd(v) : v === 'ok' ? 'βρέθηκε' : v === 'bad' ? 'δεν βρέθηκε' : v === 'transmittal' ? 'Διαβιβαστικό' : v === 'complaint' ? 'Μήνυση' : v;
@@ -561,6 +594,7 @@ function applyScanFromPaste(text) {
   const left = [['τηλέφωνο', E.phone.value], ['πρωτόκολλο', E.protocolNum.value], ['φάκελος', E.folderSelect.value]].filter(x => !String(x[1] || '').trim()).map(x => x[0]);
   if (left.length) msg.push('Μένουν: ' + left.join(', ') + '.');
   sm.textContent = msg.join('\n'); sm.hidden = false;
+  updateHints();
 }
 $('#btnPaste').onclick = () => wiz('Συμπλήρωση από έγγραφο', 'Επικόλλησε το κείμενο από το MakeACopy.',
   '<textarea id="wTx" rows="9" style="width:100%;box-sizing:border-box" placeholder="Επικόλληση κειμένου"></textarea>',
@@ -686,7 +720,7 @@ document.addEventListener('click', e => {
   const c = get(id); if (!c) return;
   if (d.a) { const a = A.actFor(c); if (a) a[1](c); }
   else if (d.b) { const x = A.secondary(c)[Number(d.b.split('|')[1])]; if (x) x[1](c); }
-  else if (d.r) A.dateWiz('Ραντεβού', 'Ημερομηνία ραντεβού:', v => act(c, 'Ραντεβού', () => A.addAppt(c, v, todayStr())));
+  else if (d.r) dateWiz('Ραντεβού', 'Ημερομηνία ραντεβού:', v => act(c, 'Ραντεβού', () => A.addAppt(c, v, todayStr())));
   else if (d.e) openForm(c.id, true);
   else if (d.u) A.undoLast(c);
   else if (d.mv && c.moveTo) { c.folder = c.moveTo; c.moveTo = ''; save(); render(); }
