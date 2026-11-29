@@ -1,5 +1,5 @@
 /* Πρόσκληση Word (.docx) — καθαρή JS zip, χωρίς εξωτερικές βιβλιοθήκες.
-   Η πρόσκληση ΔΕΝ μπλοκάρει ποτέ· τα κενά συμπληρώνονται με παύλες στο έγγραφο. */
+   Δεν μπλοκάρει ποτέ. Το γράμμα Α/Β/Γ μπαίνει ΠΑΝΤΑ, και χωρίς πρωτόκολλο. */
 window.TROXO_DOCX = (() => {
 'use strict';
 const T = window.TROXO, D = window.TROXO_DATES;
@@ -31,10 +31,11 @@ function zipStore(files) {
 }
 const FN_M = {ΓΕΩΡΓΙΟΣ:'Γεώργιο',ΙΩΑΝΝΗΣ:'Ιωάννη',ΔΗΜΗΤΡΙΟΣ:'Δημήτριο',ΚΩΝΣΤΑΝΤΙΝΟΣ:'Κωνσταντίνο',ΝΙΚΟΛΑΟΣ:'Νικόλαο',ΧΡΗΣΤΟΣ:'Χρήστο',ΠΑΝΑΓΙΩΤΗΣ:'Παναγιώτη',ΑΝΔΡΕΑΣ:'Ανδρέα',ΕΥΑΓΓΕΛΟΣ:'Ευάγγελο',ΣΤΥΛΙΑΝΟΣ:'Στυλιανό',ΑΘΑΝΑΣΙΟΣ:'Αθανάσιο',ΑΛΕΞΑΝΔΡΟΣ:'Αλέξανδρο',ΘΕΟΔΩΡΟΣ:'Θεόδωρο',ΒΑΣΙΛΕΙΟΣ:'Βασίλειο',ΑΝΑΣΤΑΣΙΟΣ:'Αναστάσιο',ΜΙΧΑΗΛ:'Μιχαήλ',ΠΕΤΡΟΣ:'Πέτρο',ΠΑΥΛΟΣ:'Παύλο',ΣΩΤΗΡΗΣ:'Σωτήρη',ΛΑΜΠΡΟΣ:'Λάμπρο',ΜΑΡΙΟΣ:'Μάριο',ΣΠΥΡΙΔΩΝ:'Σπυρίδωνα',ΧΑΡΑΛΑΜΠΟΣ:'Χαράλαμπο',ΑΠΟΣΤΟΛΟΣ:'Απόστολο',ΓΡΗΓΟΡΗΣ:'Γρηγόρη',ΘΩΜΑΣ:'Θωμά',ΛΕΩΝΙΔΑΣ:'Λεωνίδα',ΣΤΑΥΡΟΣ:'Σταύρο',ΑΓΓΕΛΟΣ:'Άγγελο',ΕΛΕΥΘΕΡΙΟΣ:'Ελευθέριο',ΣΩΚΡΑΤΗΣ:'Σωκράτη',ΚΩΣΤΑΣ:'Κώστα',ΓΙΑΝΝΗΣ:'Γιάννη',ΝΙΚΟΣ:'Νίκο',ΔΗΜΗΤΡΗΣ:'Δημήτρη',ΜΑΝΩΛΗΣ:'Μανώλη',ΦΙΛΑΡΕΤΟΣ:'Φιλάρετο'};
 const FN_F = {ΜΑΡΙΑ:'Μαρία',ΕΛΕΝΗ:'Ελένη',ΑΙΚΑΤΕΡΙΝΗ:'Αικατερίνη',ΕΥΑΓΓΕΛΙΑ:'Ευαγγελία',ΔΗΜΗΤΡΑ:'Δήμητρα',ΑΝΑΣΤΑΣΙΑ:'Αναστασία',ΓΕΩΡΓΙΑ:'Γεωργία',ΧΡΙΣΤΙΝΑ:'Χριστίνα',ΣΟΦΙΑ:'Σοφία',ΠΑΡΑΣΚΕΥΗ:'Παρασκευή',ΣΩΤΗΡΙΑ:'Σωτηρία',ΒΑΣΙΛΙΚΗ:'Βασιλική',ΙΩΑΝΝΑ:'Ιωάννα',ΑΝΝΑ:'Άννα',ΕΙΡΗΝΗ:'Ειρήνη',ΦΩΤΕΙΝΗ:'Φωτεινή',ΝΙΚΗ:'Νίκη',ΔΕΣΠΟΙΝΑ:'Δέσποινα',ΜΑΡΙΝΑ:'Μαρίνα'};
+const PAT = {ΝΙΚΟΛΑΟΥ:'Νικολάου',ΓΕΩΡΓΙΟΥ:'Γεωργίου',ΙΩΑΝΝΟΥ:'Ιωάννου',ΔΗΜΗΤΡΙΟΥ:'Δημητρίου',ΚΩΝΣΤΑΝΤΙΝΟΥ:'Κωνσταντίνου',ΧΡΗΣΤΟΥ:'Χρήστου',ΠΑΝΑΓΙΩΤΟΥ:'Παναγιώτου',ΑΝΔΡΕΑ:'Ανδρέα',ΕΥΑΓΓΕΛΟΥ:'Ευαγγέλου',ΑΘΑΝΑΣΙΟΥ:'Αθανασίου',ΑΛΕΞΑΝΔΡΟΥ:'Αλέξανδρου',ΘΕΟΔΩΡΟΥ:'Θεοδώρου',ΒΑΣΙΛΕΙΟΥ:'Βασιλείου',ΑΝΑΣΤΑΣΙΟΥ:'Αναστασίου',ΜΙΧΑΗΛ:'Μιχαήλ',ΠΕΤΡΟΥ:'Πέτρου',ΠΑΥΛΟΥ:'Παύλου',ΣΩΤΗΡΙΟΥ:'Σωτηρίου',ΛΑΜΠΡΟΥ:'Λάμπρου',ΑΠΟΣΤΟΛΟΥ:'Αποστόλου',ΓΡΗΓΟΡΙΟΥ:'Γρηγορίου',ΘΩΜΑ:'Θωμά',ΛΕΩΝΙΔΑ:'Λεωνίδα',ΣΤΑΥΡΟΥ:'Σταύρου',ΑΓΓΕΛΟΥ:'Άγγελου',ΣΩΚΡΑΤΗ:'Σωκράτη',ΚΩΣΤΑ:'Κώστα',ΓΙΑΝΝΗ:'Γιάννη',ΝΙΚΟΥ:'Νίκου',ΔΗΜΗΤΡΗ:'Δημήτρη',ΜΑΝΩΛΗ:'Μανώλη',ΦΙΛΑΡΕΤΟΥ:'Φιλάρετου'};
 const tcase = w => { const l = w.toLowerCase(); return l.charAt(0).toUpperCase() + l.slice(1); };
 const accWord = w => /ΕΥΣ$/.test(fold(w)) ? w.slice(0, -3) + 'ΕΑ' : /(Ο|Ό|Η|Ή|Α|Ά|Ε|Έ|Υ|Ύ)Σ$/.test(w) ? w.slice(0, -1) : w;
 const titleWords = s => String(s || '').trim().split(/\s+/).filter(Boolean)
-  .map(w => CITY_TITLE[fold(w)] || (/^(ΚΑΙ|ΤΗΣ|ΤΟΥ|ΤΗΝ)$/.test(fold(w)) ? fold(w).toLowerCase() : tcase(w))).join(' ');
+  .map(w => CITY_TITLE[fold(w)] || PAT[fold(w)] || (/^(ΚΑΙ|ΤΗΣ|ΤΟΥ|ΤΗΝ)$/.test(fold(w)) ? fold(w).toLowerCase() : tcase(w))).join(' ');
 function docName(full) {
   let father = '';
   const fm = /^(.*?)\s+(?:ΤΟΥ|ΤΗΣ|του|της)\s+(.+)$/.exec(String(full || '').trim());
@@ -93,7 +94,8 @@ function build(c, n, when) {
   const P = (runs, o = {}) => `<w:p><w:pPr>${o.tabs ? `<w:tabs>${o.tabs}</w:tabs>` : ''}<w:spacing w:before="${o.before || 0}" w:after="${o.after || 0}" w:line="${o.line || 276}" w:lineRule="auto"/>${o.ind ? `<w:ind ${o.ind}/>` : ''}${o.jc ? `<w:jc w:val="${o.jc}"/>` : ''}</w:pPr>${runs}</w:p>`;
   const TBL = (cols, cells) => `<w:tbl><w:tblPr><w:tblW w:w="${cols.reduce((a, b) => a + b, 0)}" w:type="dxa"/><w:tblLayout w:type="fixed"/><w:tblCellMar><w:left w:w="40" w:type="dxa"/><w:right w:w="40" w:type="dxa"/></w:tblCellMar></w:tblPr><w:tblGrid>${cols.map(w => `<w:gridCol w:w="${w}"/>`).join('')}</w:tblGrid><w:tr>${cells.map((x, i) => `<w:tc><w:tcPr><w:tcW w:w="${cols[i]}" w:type="dxa"/></w:tcPr>${x}</w:tc>`).join('')}</w:tr></w:tbl>`;
   const IMG = '<w:r><w:drawing><wp:inline distT="0" distB="0" distL="0" distR="0"><wp:extent cx="560000" cy="493000"/><wp:docPr id="1" name="Logo"/><wp:cNvGraphicFramePr><a:graphicFrameLocks noChangeAspect="1"/></wp:cNvGraphicFramePr><a:graphic><a:graphicData uri="http://schemas.openxmlformats.org/drawingml/2006/picture"><pic:pic><pic:nvPicPr><pic:cNvPr id="0" name="logo.png"/><pic:cNvPicPr/></pic:nvPicPr><pic:blipFill><a:blip r:embed="rIdLogo"/><a:stretch><a:fillRect/></a:stretch></pic:blipFill><pic:spPr><a:xfrm><a:off x="0" y="0"/><a:ext cx="560000" cy="493000"/></a:xfrm><a:prstGeom prst="rect"><a:avLst/></a:prstGeom></pic:spPr></pic:pic></a:graphicData></a:graphic></wp:inline></w:drawing></w:r>';
-  const pr = o => proto ? R(proto, o) + R(LET, { ...o, sup: true }) : R('______________', o);
+  /* Το γράμμα μπαίνει πάντα — αλλιώς οι 3 προσκλήσεις χωρίς πρωτόκολλο είναι ίδιες. */
+  const pr = o => (proto ? R(proto, o) : R('______________', o)) + (LET ? R(LET, { ...o, sup: true }) : '');
   const vdm = /^(\d{4})-(\d{2})-(\d{2})$/.exec(c.vDate || '');
   const art = c.vArticle ? R(c.vArticle, {}) : R('____', {});
   const dt = vdm ? R(vdm[3] + '/' + vdm[2] + '/' + vdm[1], { b: true }) : R('____/____/________', { b: true });
@@ -133,7 +135,7 @@ function build(c, n, when) {
     pr({ b:true, u:true }) + R(' από ____/' + mm + '/' + yyyy + ' πρόσκληση του Α.Τ. ΚΑΛΑΜΑΡΙΑΣ ' + gen2 + ' ') + R(nameTxt, { b:true }) +
     R(' κάτοικο Καλαμαριάς οδό ') + R(street, { b:true }) + R(' αριθμ. ') + R(num, { b:true }) +
     R(' με την οποία καλείται να προσέλθει στο κατάστημα του Α.Τ. ΚΑΛΑΜΑΡΙΑΣ εντός τριών (3) ημερών και να αποτανθεί στον ') + R('Αρχ/κα ΣΙΑΚΟ Φιλάρετο', { sz:20 }) +
-    R(' για υπόθεση που αφορά παράβαση του άρθρου ') + art + R(' του Κ.Ο.Κ. που βεβαιώθηκε την ') + dt + R(' στην οδό ') + st + R(' από ') + sv +
+    R(' για υπόθεση που αφορά παράβαση του άρθρου ') + art + R(' του Κ.Ο.Κ. που βεβαιώθηκε την ') + dt + R(' στην οδό ') + st + R(' από ' + sv +
     R(' και μη ευρών αυτ__ επέδωσα την πρόσκληση στ____________________ ') + R('(Έγινε θυροκόλληση στη πόρτα της οικίας του).', { b:true, u:true }),
     { line:300, jc:'both', before:60 });
   const sig = t => P(R('Ο', { sz:22 }), { jc:'center', before:200, line:250 }) + P(R(t, { sz:22 }), { jc:'center', line:250 });
