@@ -1,19 +1,21 @@
-/* Υπηρεσίες ΕΛ.ΑΣ. — προσθήκη νέας υπηρεσίας = μία γραμμή στο SERVICES_RAW.
+/* Υπηρεσίες ΕΛ.ΑΣ. — ΒΑΣΙΚΗ πηγή (με συνδέσμους επίσημης πηγής).
+   Προσθήκη υπηρεσίας = μία γραμμή στο RAW.
    Μορφή: Περιφέρεια|Νομός|Κατηγορία|Ονομασία|Οδός|ΤΚ|Πόλη|κλειδί-πηγής
    Κενή οδός = δεν αναγράφεται στην επίσημη πηγή (δεν επινοείται). */
 window.TROXO_SERVICES = (() => {
-  const URLS = {
-    gadatt:'https://www.astynomia.gr/epikoinonia/g-a-d-attikis/geniki-astynomiki-diefthynsi-attikis/',
-    thtro:'https://www.astynomia.gr/epikoinonia/g-a-d-thessalonikis/diefthynsi-trochaias-kai-tmimata-trochaias-thessalonikis/',
-    ach:'https://www.astynomia.gr/anazitisi-ypiresion/nomos-achaias/',
-    tri:'https://www.astynomia.gr/anazitisi-ypiresion/nomos-trikalon/',
-    ima:'https://www.astynomia.gr/anazitisi-ypiresion/nomos-imathias/',
-    the:'https://www.astynomia.gr/anazitisi-ypiresion/nomos-thessalonikis/',
-    ark:'https://www.astynomia.gr/anazitisi-ypiresion/nomos-arkadias/',
-    voi:'https://www.astynomia.gr/anazitisi-ypiresion/nomos-voiotias/',
-    fok:'https://www.astynomia.gr/anazitisi-ypiresion/nomos-fokidas/'
-  };
-  const RAW = `Αττική|Αττικής|Τροχαία|Α΄ Τμήμα Τροχαίας Αυτοκινητοδρόμων Π.Α.Θ.Ε. Αττικής|Βόρειος παράδρομος Ν.Ε.Ο.Α.Κ. – Βλυχάδα|191 00|Μέγαρα|gadatt
+'use strict';
+const URLS = {
+  gadatt:'https://www.astynomia.gr/epikoinonia/g-a-d-attikis/geniki-astynomiki-diefthynsi-attikis/',
+  thtro:'https://www.astynomia.gr/epikoinonia/g-a-d-thessalonikis/diefthynsi-trochaias-kai-tmimata-trochaias-thessalonikis/',
+  ach:'https://www.astynomia.gr/anazitisi-ypiresion/nomos-achaias/',
+  tri:'https://www.astynomia.gr/anazitisi-ypiresion/nomos-trikalon/',
+  ima:'https://www.astynomia.gr/anazitisi-ypiresion/nomos-imathias/',
+  the:'https://www.astynomia.gr/anazitisi-ypiresion/nomos-thessalonikis/',
+  ark:'https://www.astynomia.gr/anazitisi-ypiresion/nomos-arkadias/',
+  voi:'https://www.astynomia.gr/anazitisi-ypiresion/nomos-voiotias/',
+  fok:'https://www.astynomia.gr/anazitisi-ypiresion/nomos-fokidas/'
+};
+const RAW = `Αττική|Αττικής|Τροχαία|Α΄ Τμήμα Τροχαίας Αυτοκινητοδρόμων Π.Α.Θ.Ε. Αττικής|Βόρειος παράδρομος Ν.Ε.Ο.Α.Κ. – Βλυχάδα|191 00|Μέγαρα|gadatt
 Αττική|Αττικής|Τροχαία|Διεύθυνση Τροχαίας Αττικής|Θ. Δηληγιάννη 24–26|104 38|Αθήνα|gadatt
 Δυτική Ελλάδα|Αχαΐας|Αστυνομικό Τμήμα|Α΄ Αστυνομικό Τμήμα Πατρών|Πανεπιστημίου 138|261 10|Πάτρα|ach
 Δυτική Ελλάδα|Αχαΐας|Αστυνομικό Τμήμα|Γ΄ Αστυνομικό Τμήμα Πατρών|Φιλ. Ολυμπιάδος & Νικοπόλεως|261 10|Πάτρα|ach
@@ -52,14 +54,46 @@ window.TROXO_SERVICES = (() => {
 Στερεά Ελλάδα|Βοιωτίας|Τροχαία|Τμήμα Τροχαίας Αυτοκινητοδρόμων Βοιωτίας Π.Α.Θ.Ε.|90ή χ/θ Π.Α.Θ.Ε. – Α.Κ. Θηβών|322 00|Θήβα|voi
 Στερεά Ελλάδα|Φωκίδας|Αστυνομικός Σταθμός|Αστυνομικός Σταθμός Γραβιάς||330 57|Γραβιά|fok
 Στερεά Ελλάδα|Φωκίδας|Τροχαία|Τμήμα Τροχαίας Ιτέας|Νικ. Ευθυμίου 3|332 00|Ιτέα|fok`;
-  const INDEX = 'Αττικής|attikis,Θεσσαλονίκης|thessalonikis,Αιτωλοακαρνανίας|aitoloakarnanias,Αργολίδας|argolidas,Αρκαδίας|arkadias,Άρτας|artas,Αχαΐας|achaias,Βοιωτίας|voiotias,Γρεβενών|grevenon,Δράμας|dramas,Δωδεκανήσου|dodekanisou,Έβρου (Αλεξανδρούπολη)|evrou-alexandroupoli,Έβρου (Ορεστιάδα)|evrou-orestiada,Ευβοίας|evvoias,Ευρυτανίας|evrytanias,Ζακύνθου|zakynthou,Ηλείας|ileias,Ημαθίας|imathias,Ηρακλείου|irakleiou,Θεσπρωτίας|thesprotias,Ιωαννίνων|ioanninon,Καβάλας|kavalas,Καρδίτσας|karditsas,Καστοριάς|kastorias,Κέρκυρας|kerkyras,Κεφαλληνίας|kefallinias,Κιλκίς|kilkis,Κοζάνης|kozanis,Κορινθίας|korinthias,Κυκλάδων|kykladon,Λακωνίας|lakonias,Λάρισας|larisas,Λασιθίου|lasithiou,Λέσβου|lesvou,Λευκάδας|lefkadas,Μαγνησίας|magnisias,Μεσσηνίας|messinias,Ξάνθης|xanthis,Πέλλας|pellas,Πιερίας|pierias,Πρέβεζας|prevezas,Ρεθύμνου|rethymnou,Ροδόπης|rodopis,Σάμου|samou,Σερρών|serron,Τρικάλων|trikalon,Φθιώτιδας|fthiotidas,Φλώρινας|florinas,Φωκίδας|fokidas,Χαλκιδικής|chalkidikis,Χανίων|chanion,Χίου|chiou';
-  const CITY = 'ΒΟΛΟΥ:Βόλου,ΛΑΡΙΣΑΣ:Λάρισας,ΛΑΜΙΑΣ:Λαμίας,ΚΑΛΑΜΑΡΙΑΣ:Καλαμαριάς,ΘΕΣΣΑΛΟΝΙΚΗΣ:Θεσσαλονίκης,ΘΕΡΜΗΣ:Θέρμης,ΛΗΤΗΣ:Λητής,ΓΡΕΒΕΝΩΝ:Γρεβενών,ΧΑΛΚΗΔΟΝΑΣ:Χαλκηδόνας,ΧΑΛΚΗΔΟΝΟΣ:Χαλκηδόνος,ΑΣΠΡΟΒΑΛΤΑΣ:Ασπροβάλτας,ΜΟΥΔΑΝΙΩΝ:Μουδανιών,ΤΟΥΜΠΑΣ:Τούμπας,ΚΑΣΣΑΝΔΡΕΙΑΣ:Κασσάνδρειας,ΧΑΛΚΙΔΙΚΗΣ:Χαλκιδικής,ΜΑΓΝΗΣΙΑΣ:Μαγνησίας,ΠΙΕΡΙΑΣ:Πιερίας,ΚΑΡΔΙΤΣΑΣ:Καρδίτσας,ΤΡΙΚΑΛΩΝ:Τρικάλων,ΚΟΖΑΝΗΣ:Κοζάνης,ΦΛΩΡΙΝΑΣ:Φλώρινας,ΚΑΣΤΟΡΙΑΣ:Καστοριάς,ΙΩΑΝΝΙΝΩΝ:Ιωαννίνων,ΑΡΤΑΣ:Άρτας,ΠΡΕΒΕΖΑΣ:Πρέβεζας,ΘΕΣΠΡΩΤΙΑΣ:Θεσπρωτίας,ΞΑΝΘΗΣ:Ξάνθης,ΚΟΜΟΤΗΝΗΣ:Κομοτηνής,ΡΟΔΟΠΗΣ:Ροδόπης,ΕΒΡΟΥ:Έβρου,ΔΡΑΜΑΣ:Δράμας,ΚΑΒΑΛΑΣ:Καβάλας,ΣΕΡΡΩΝ:Σερρών,ΚΙΛΚΙΣ:Κιλκίς,ΒΕΡΟΙΑΣ:Βέροιας,ΕΔΕΣΣΑΣ:Έδεσσας,ΝΑΟΥΣΑΣ:Νάουσας,ΓΙΑΝΝΙΤΣΩΝ:Γιαννιτσών,ΑΛΕΞΑΝΔΡΕΙΑΣ:Αλεξάνδρειας,ΠΟΛΥΓΥΡΟΥ:Πολυγύρου,ΑΡΝΑΙΑΣ:Αρναίας,ΣΤΑΥΡΟΥ:Σταυρού,ΗΡΑΚΛΕΙΟΥ:Ηρακλείου,ΧΑΝΙΩΝ:Χανίων,ΡΟΔΟΥ:Ρόδου,ΑΘΗΝΩΝ:Αθηνών,ΠΕΙΡΑΙΑΣ:Πειραιά,ΝΙΚΑΙΑΣ:Νίκαιας,ΚΟΡΥΔΑΛΛΟΥ:Κορυδαλλού,ΚΗΦΙΣΙΑΣ:Κηφισίας,ΜΑΡΟΥΣΙΟΥ:Μαρουσίου,ΧΑΛΑΝΔΡΙΟΥ:Χαλανδρίου,ΖΩΓΡΑΦΟΥ:Ζωγράφου,ΓΛΥΦΑΔΑΣ:Γλυφάδας,ΒΑΡΗΣ:Βάρης,ΤΡΙΠΟΛΗΣ:Τρίπολης,ΚΑΛΑΜΑΤΑΣ:Καλαμάτας,ΜΕΣΣΗΝΗΣ:Μεσσήνης,ΑΡΓΟΥΣ:Άργους,ΝΑΥΠΛΙΟΥ:Ναυπλίου,ΚΟΡΙΝΘΟΥ:Κορίνθου,ΛΟΥΤΡΑΚΙΟΥ:Λουτρακίου,ΑΜΦΙΣΣΑΣ:Άμφισσας,ΛΕΒΑΔΕΙΑΣ:Λειβαδιάς,ΑΙΓΙΟΥ:Αιγίου,ΟΡΕΣΤΙΑΔΑΣ:Ορεστιάδας,ΠΥΛΟΥ:Πύλου,ΑΜΦΙΛΟΧΙΑΣ:Αμφιλοχίας,ΑΤΤΙΚΗΣ:Αττικής,ΠΑΤΡΩΝ:Πατρών,ΜΕΤΕΩΡΩΝ:Μετεώρων,ΠΥΛΗΣ:Πύλης,ΦΑΡΚΑΔΟΝΑΣ:Φαρκαδόνας,ΠΛΑΤΕΟΣ:Πλατέος,ΒΟΛΒΗΣ:Βόλβης,ΔΕΛΤΑ:Δέλτα,ΘΕΡΜΑΙΚΟΥ:Θερμαϊκού,ΚΑΛΛΙΝΔΟΙΩΝ:Καλλινδοίων,ΛΑΓΚΑΔΑ:Λαγκαδά,ΩΡΑΙΟΚΑΣΤΡΟΥ:Ωραιοκάστρου,ΣΟΧΟΥ:Σοχού,ΧΑΛΑΣΤΡΑΣ:Χαλάστρας,ΙΤΕΑΣ:Ιτέας,ΓΡΑΒΙΑΣ:Γραβιάς,ΑΛΙΑΡΤΟΥ:Αλιάρτου,ΘΗΒΩΝ:Θηβών,ΤΑΝΑΓΡΑΣ:Τανάγρας,ΣΚΟΥΡΤΩΝ:Σκουρτών,ΜΕΓΑΛΟΠΟΛΗΣ:Μεγαλόπολης,ΓΟΡΤΥΝΙΑΣ:Γορτυνίας,ΚΥΝΟΥΡΙΑΣ:Κυνουρίας,ΜΕΓΑΡΩΝ:Μεγάρων,ΜΑΛΓΑΡΩΝ:Μάλγάρων';
-  const cityTitle = {};
-  CITY.split(',').forEach(p => { const i = p.indexOf(':'); cityTitle[p.slice(0, i)] = p.slice(i + 1); });
-  return {
-    version: 1,
-    list: RAW.split('\n').map(l => { const p = l.split('|'); return { region:p[0], nomos:p[1], cat:p[2], name:p[3], addr:p[4]||'', tk:p[5]||'', city:p[6]||'', url:URLS[p[7]]||'' }; }),
-    index: INDEX.split(',').map(x => { const p = x.split('|'); return { nomos:p[0], url:'https://www.astynomia.gr/anazitisi-ypiresion/nomos-'+p[1]+'/' }; }),
-    cityTitle
-  };
+const INDEX = 'Αττικής|attikis,Θεσσαλονίκης|thessalonikis,Αιτωλοακαρνανίας|aitoloakarnanias,Αργολίδας|argolidas,Αρκαδίας|arkadias,Άρτας|artas,Αχαΐας|achaias,Βοιωτίας|voiotias,Γρεβενών|grevenon,Δράμας|dramas,Δωδεκανήσου|dodekanisou,Έβρου (Αλεξανδρούπολη)|evrou-alexandroupoli,Έβρου (Ορεστιάδα)|evrou-orestiada,Ευβοίας|evvoias,Ευρυτανίας|evrytanias,Ζακύνθου|zakynthou,Ηλείας|ileias,Ημαθίας|imathias,Ηρακλείου|irakleiou,Θεσπρωτίας|thesprotias,Ιωαννίνων|ioanninon,Καβάλας|kavalas,Καρδίτσας|karditsas,Καστοριάς|kastorias,Κέρκυρας|kerkyras,Κεφαλληνίας|kefallinias,Κιλκίς|kilkis,Κοζάνης|kozanis,Κορινθίας|korinthias,Κυκλάδων|kykladon,Λακωνίας|lakonias,Λάρισας|larisas,Λασιθίου|lasithiou,Λέσβου|lesvou,Λευκάδας|lefkadas,Μαγνησίας|magnisias,Μεσσηνίας|messinias,Ξάνθης|xanthis,Πέλλας|pellas,Πιερίας|pierias,Πρέβεζας|prevezas,Ρεθύμνου|rethymnou,Ροδόπης|rodopis,Σάμου|samou,Σερρών|serron,Τρικάλων|trikalon,Φθιώτιδας|fthiotidas,Φλώρινας|florinas,Φωκίδας|fokidas,Χαλκιδικής|chalkidikis,Χανίων|chanion,Χίου|chiou';
+const clean = s => String(s || '').replace(/\s+/g, ' ').trim();
+const list = RAW.split('\n').map(l => {
+  const p = l.split('|').map(clean);
+  return { region:p[0], nomos:p[1], cat:p[2], name:p[3], addr:p[4] || '', tk:p[5] || '', city:p[6] || '', url:URLS[p[7]] || '' };
+}).filter(s => s.name);
+/* Συγχώνευση με την επιπλέον πηγή. Κλειδί: επίσημη ονομασία χωρίς τόνους/κενά.
+   Για κοινές εγγραφές κρατάμε τη βασική (έχει σύνδεσμο επίσημης πηγής). */
+const fold = s => String(s || '').toUpperCase()
+  .replace(/[A-Z]/g, c => ({A:'Α',B:'Β',E:'Ε',Z:'Ζ',H:'Η',I:'Ι',K:'Κ',M:'Μ',N:'Ν',O:'Ο',P:'Ρ',T:'Τ',Y:'Υ',X:'Χ'}[c] || c))
+  .normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^Α-Ω0-9]/g, '');
+const seen = new Set(list.map(s => fold(s.name)));
+const extra = (window.TROXO_SERVICES_EXTRA && Array.isArray(window.TROXO_SERVICES_EXTRA.list)) ? window.TROXO_SERVICES_EXTRA.list : [];
+let added = 0;
+extra.forEach(s => {
+  const k = fold(s.name);
+  if (!k || seen.has(k)) return;
+  seen.add(k); list.push(s); added++;
+});
+/* Γενική πτώση: παράγεται από τις ίδιες τις ονομασίες + μικρό συμπλήρωμα. */
+const cityTitle = {};
+const put = (k, v) => { if (k && v && !cityTitle[k]) cityTitle[k] = v; };
+list.forEach(s => {
+  const m = /^(?:Τμήμα|Υποδιεύθυνση|Διεύθυνση)\s+Τροχαίας\s+(.+)$/.exec(s.name)
+        || /^Αστυνομικό\s+Τμήμα\s+(.+)$/.exec(s.name);
+  if (!m) return;
+  const tail = m[1].trim();
+  if (/^(Αυτοκινητοδρόμων|Α΄|Β΄|Γ΄)/.test(tail)) return;
+  const words = tail.split(/\s+/);
+  const last = words[words.length - 1];
+  const gen = words.length === 1 ? tail : last;
+  put(fold(gen), gen);
+});
+'ΒΟΛΟΥ:Βόλου,ΒΟΛΟ:Βόλου,ΛΑΡΙΣΑΣ:Λάρισας,ΛΑΜΙΑΣ:Λαμίας,ΚΑΛΑΜΑΡΙΑΣ:Καλαμαριάς,ΚΑΛΑΜΑΡΙΑ:Καλαμαριάς,ΘΕΣΣΑΛΟΝΙΚΗΣ:Θεσσαλονίκης,ΘΕΡΜΗΣ:Θέρμης,ΛΗΤΗΣ:Λητής,ΓΡΕΒΕΝΩΝ:Γρεβενών,ΧΑΛΚΗΔΟΝΑΣ:Χαλκηδόνας,ΧΑΛΚΗΔΟΝΟΣ:Χαλκηδόνος,ΑΣΠΡΟΒΑΛΤΑΣ:Ασπροβάλτας,ΜΟΥΔΑΝΙΩΝ:Μουδανιών,ΤΟΥΜΠΑΣ:Τούμπας,ΚΑΣΣΑΝΔΡΕΙΑΣ:Κασσάνδρειας,ΧΑΛΚΙΔΙΚΗΣ:Χαλκιδικής,ΜΑΓΝΗΣΙΑΣ:Μαγνησίας,ΠΙΕΡΙΑΣ:Πιερίας,ΚΑΡΔΙΤΣΑΣ:Καρδίτσας,ΤΡΙΚΑΛΩΝ:Τρικάλων,ΚΟΖΑΝΗΣ:Κοζάνης,ΦΛΩΡΙΝΑΣ:Φλώρινας,ΚΑΣΤΟΡΙΑΣ:Καστοριάς,ΙΩΑΝΝΙΝΩΝ:Ιωαννίνων,ΑΡΤΑΣ:Άρτας,ΠΡΕΒΕΖΑΣ:Πρέβεζας,ΘΕΣΠΡΩΤΙΑΣ:Θεσπρωτίας,ΞΑΝΘΗΣ:Ξάνθης,ΚΟΜΟΤΗΝΗΣ:Κομοτηνής,ΡΟΔΟΠΗΣ:Ροδόπης,ΕΒΡΟΥ:Έβρου,ΔΡΑΜΑΣ:Δράμας,ΚΑΒΑΛΑΣ:Καβάλας,ΣΕΡΡΩΝ:Σερρών,ΚΙΛΚΙΣ:Κιλκίς,ΒΕΡΟΙΑΣ:Βέροιας,ΕΔΕΣΣΑΣ:Έδεσσας,ΝΑΟΥΣΑΣ:Νάουσας,ΓΙΑΝΝΙΤΣΩΝ:Γιαννιτσών,ΑΛΕΞΑΝΔΡΕΙΑΣ:Αλεξάνδρειας,ΠΟΛΥΓΥΡΟΥ:Πολυγύρου,ΑΡΝΑΙΑΣ:Αρναίας,ΣΤΑΥΡΟΥ:Σταυρού,ΗΡΑΚΛΕΙΟΥ:Ηρακλείου,ΧΑΝΙΩΝ:Χανίων,ΡΟΔΟΥ:Ρόδου,ΑΘΗΝΩΝ:Αθηνών,ΠΕΙΡΑΙΑΣ:Πειραιά,ΝΙΚΑΙΑΣ:Νίκαιας,ΚΟΡΥΔΑΛΛΟΥ:Κορυδαλλού,ΚΗΦΙΣΙΑΣ:Κηφισίας,ΜΑΡΟΥΣΙΟΥ:Μαρουσίου,ΧΑΛΑΝΔΡΙΟΥ:Χαλανδρίου,ΖΩΓΡΑΦΟΥ:Ζωγράφου,ΓΛΥΦΑΔΑΣ:Γλυφάδας,ΒΑΡΗΣ:Βάρης,ΤΡΙΠΟΛΗΣ:Τρίπολης,ΚΑΛΑΜΑΤΑΣ:Καλαμάτας,ΜΕΣΣΗΝΗΣ:Μεσσήνης,ΑΡΓΟΥΣ:Άργους,ΝΑΥΠΛΙΟΥ:Ναυπλίου,ΚΟΡΙΝΘΟΥ:Κορίνθου,ΛΟΥΤΡΑΚΙΟΥ:Λουτρακίου,ΑΜΦΙΣΣΑΣ:Άμφισσας,ΛΕΒΑΔΕΙΑΣ:Λειβαδιάς,ΑΙΓΙΟΥ:Αιγίου,ΟΡΕΣΤΙΑΔΑΣ:Ορεστιάδας,ΠΥΛΟΥ:Πύλου,ΑΜΦΙΛΟΧΙΑΣ:Αμφιλοχίας,ΑΤΤΙΚΗΣ:Αττικής,ΠΑΤΡΩΝ:Πατρών,ΜΕΤΕΩΡΩΝ:Μετεώρων,ΠΥΛΗΣ:Πύλης,ΦΑΡΚΑΔΟΝΑΣ:Φαρκαδόνας,ΠΛΑΤΕΟΣ:Πλατέος,ΒΟΛΒΗΣ:Βόλβης,ΔΕΛΤΑ:Δέλτα,ΘΕΡΜΑΙΚΟΥ:Θερμαϊκού,ΚΑΛΛΙΝΔΟΙΩΝ:Καλλινδοίων,ΛΑΓΚΑΔΑ:Λαγκαδά,ΩΡΑΙΟΚΑΣΤΡΟΥ:Ωραιοκάστρου,ΣΟΧΟΥ:Σοχού,ΧΑΛΑΣΤΡΑΣ:Χαλάστρας,ΙΤΕΑΣ:Ιτέας,ΓΡΑΒΙΑΣ:Γραβιάς,ΑΛΙΑΡΤΟΥ:Αλιάρτου,ΘΗΒΩΝ:Θηβών,ΤΑΝΑΓΡΑΣ:Τανάγρας,ΣΚΟΥΡΤΩΝ:Σκουρτών,ΜΕΓΑΛΟΠΟΛΗΣ:Μεγαλόπολης,ΓΟΡΤΥΝΙΑΣ:Γορτυνίας,ΚΥΝΟΥΡΙΑΣ:Κυνουρίας,ΜΕΓΑΡΩΝ:Μεγάρων,ΜΑΛΓΑΡΩΝ:Μάλγάρων,ΤΡΙΚΑΛΑ:Τρικάλων,ΛΙΒΑΔΕΙΑΣ:Λιβαδειάς,ΜΕΣΟΛΟΓΓΙΟΥ:Μεσολογγίου,ΜΥΚΗΝΩΝ:Μυκηνών,ΖΑΚΥΝΘΟΥ:Ζακύνθου,ΚΕΡΚΥΡΑΣ:Κέρκυρας,ΑΡΓΟΣΤΟΛΙΟΥ:Αργοστολίου,ΣΠΑΡΤΗΣ:Σπάρτης,ΜΥΤΙΛΗΝΗΣ:Μυτιλήνης,ΛΕΥΚΑΔΑΣ:Λευκάδας,ΚΑΤΕΡΙΝΗΣ:Κατερίνης,ΡΕΘΥΜΝΟΥ:Ρεθύμνου,ΧΙΟΥ:Χίου,ΣΑΜΟΥ:Σάμου,ΜΥΚΟΝΟΥ:Μυκόνου,ΚΩ:Κω,ΗΓΟΥΜΕΝΙΤΣΑΣ:Ηγουμενίτσας,ΚΑΡΠΕΝΗΣΙΟΥ:Καρπενησίου,ΑΛΕΞΑΝΔΡΟΥΠΟΛΗΣ:Αλεξανδρούπολης,ΧΑΛΚΙΔΑΣ:Χαλκίδας,ΠΥΡΓΟΥ:Πύργου,ΝΙΚΟΛΑΟΥ:Νικολάου,ΔΕΛΦΩΝ:Δελφών'.split(',')
+  .forEach(p => { const i = p.indexOf(':'); put(p.slice(0, i), p.slice(i + 1)); });
+return {
+  version: 2,
+  merged: added,
+  list,
+  index: INDEX.split(',').map(x => { const p = x.split('|'); return { nomos:p[0], url:'https://www.astynomia.gr/anazitisi-ypiresion/nomos-' + p[1] + '/' }; }),
+  cityTitle
+};
 })();
