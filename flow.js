@@ -1,8 +1,10 @@
-/* Φάσεις, ιεραρχία «Σήμερα», ενέργειες-ορισμοί. Καμία εξάρτηση από το DOM. */
+/* Φάσεις, ιεραρχία «Σήμερα», έλεγχοι πληρότητας. Καμία εξάρτηση από το DOM. */
 window.TROXO_FLOW = (() => {
 'use strict';
 const D = window.TROXO_DATES;
 const { addDays, isDue, todayStr, ageOf } = D;
+const upPlain = s => String(s ?? '').toUpperCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+const hasPatronymic = n => /(?:^|\s)(ΤΟΥ|ΤΗΣ)\s+\S/.test(upPlain(n));
 const ST = {
  search:{l:'Προς Αναζήτηση',t:'info',a:'Εκκρεμεί αναζήτηση τηλεφώνου'},
  to_call:{l:'Προς Κλήση',t:'info',a:''},
@@ -188,12 +190,12 @@ function stepInfo(c) {
   if (c.state === 'closed') i = S.length;
   return { S, i };
 }
-/* Υποχρεωτικά πεδία πρόσκλησης — ΠΛΗΡΟΦΟΡΙΑΚΑ. Δεν μπλοκάρουν τίποτα. */
+/* Ελλείψεις πρόσκλησης — ΠΛΗΡΟΦΟΡΙΑΚΕΣ. Δεν μπλοκάρουν τίποτα. */
 function inviteMissing(c) {
   const m = [];
   if (!String(c.protocol || '').trim()) m.push('Αριθμός πρωτοκόλλου');
   if (!String(c.name || '').trim()) m.push('Ονοματεπώνυμο');
-  else if (!/\bΤΟΥ\b|\bΤΗΣ\b/.test(String(c.name).toUpperCase())) m.push('Πατρώνυμο (… ΤΟΥ …)');
+  else if (!hasPatronymic(c.name)) m.push('Πατρώνυμο (… ΤΟΥ …)');
   if (!String(c.address || '').trim()) m.push('Διεύθυνση κατοικίας');
   if (!String(c.vArticle || '').trim()) m.push('Άρθρο παράβασης');
   if (!c.vDate) m.push('Ημερομηνία παράβασης');
@@ -236,5 +238,5 @@ function timeline(c) {
 }
 return { ST, FOLDERS, REMS, BLANK_DATES, FINAL, phoneList, lastAppt, apptMissed, missedDate, liveAppt, lastProof, proofNo,
   naturalState, derive, stOf, suggestFolder, reconcile, groupOf, GRP, ACTIONABLE, groupSort, toneOf,
-  invDone, dueOf, pendingLabel, whenText, stepInfo, inviteMissing, timeline, transReason };
+  invDone, dueOf, pendingLabel, whenText, stepInfo, inviteMissing, hasPatronymic, timeline, transReason };
 })();
