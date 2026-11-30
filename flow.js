@@ -190,7 +190,6 @@ function stepInfo(c) {
   if (c.state === 'closed') i = S.length;
   return { S, i };
 }
-/* Ελλείψεις πρόσκλησης — ΠΛΗΡΟΦΟΡΙΑΚΕΣ. Δεν μπλοκάρουν τίποτα. */
 function inviteMissing(c) {
   const m = [];
   if (!String(c.protocol || '').trim()) m.push('Αριθμός πρωτοκόλλου');

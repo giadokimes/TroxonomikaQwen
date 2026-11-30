@@ -1,15 +1,43 @@
-/* Τροχονομικά — εμφάνιση, φόρμα, προβολές, συμβάντα. */
+/* Τροχονομικά — εμφάνιση, φόρμα, προβολές, εκτύπωση, συμβάντα. */
 (() => {
 'use strict';
 const A = window.TROXO_APP;
 if (!A) { document.body.insertAdjacentHTML('afterbegin', '<div class="strip err"><span>Λείπει το app.js.</span></div>'); return; }
+A.REL = '32.0';
 const D = A.D, FL = A.FL, P = window.OcrParser, DX = window.TROXO_DOCX;
 const { $, esc, clone, cap1, normPlate, fold, normText, baseArticle, lastBy, get, save, act, toast, wiz, dv, dIn, dateWiz, migrate } = A;
-const { iso, todayStr, fmt, sd, ageOf, addDays, yy2, PROTO_PREFIXES, protoYears, splitProtocol, autoPrefix } = D;
+const { todayStr, fmt, sd, ageOf, addDays, yy2, PROTO_PREFIXES, protoYears, splitProtocol, autoPrefix } = D;
 const { ST, FOLDERS, REMS, BLANK_DATES, FINAL, phoneList, lastAppt, liveAppt, lastProof, proofNo,
   groupOf, GRP, ACTIONABLE, groupSort, toneOf, invDone, dueOf, pendingLabel, whenText, stepInfo,
   inviteMissing, hasPatronymic, timeline, stOf } = FL;
 const { CATALOG, CATS, SERVICES, VIOL, FREQ_MAP } = A;
+
+/* ---------- ΕΚΤΥΠΩΣΗ: αλφαβητικά + γεμάτα φύλλα ---------- */
+const PRINT = (() => {
+  const GEO = { area: 167, min: 6.2, max: 18 };
+  const base = n => String(n || '').toUpperCase().split(/\s+(?:ΤΟΥ|ΤΗΣ)\s+/)[0].trim();
+  const surname = n => base(n).split(/\s+/)[0] || '';
+  const given = n => base(n).split(/\s+/).slice(1).join(' ');
+  const cmp = (x, y) => String(x || '').localeCompare(String(y || ''), 'el', { sensitivity: 'base' });
+  const collate = list => list.slice().sort((a, b) =>
+    cmp(surname(a.name), surname(b.name)) || cmp(given(a.name), given(b.name)) || cmp(a.plate, b.plate));
+  function plan(n) {
+    if (n <= 0) { const rowH = GEO.min; return { pages: 1, per: 0, sheets: [{ count: 0, rowH, blanks: Math.floor(GEO.area / rowH) }] }; }
+    const maxRows = Math.floor(GEO.area / GEO.min);
+    const pages = Math.max(1, Math.ceil(n / maxRows));
+    const per = Math.ceil(n / pages);
+    const sheets = []; let left = n;
+    for (let i = 0; i < pages; i++) {
+      const count = Math.min(per, left); left -= count;
+      const rowH = Math.min(GEO.max, Math.max(GEO.min, GEO.area / Math.max(count, 1)));
+      const slots = Math.max(count, Math.floor(GEO.area / rowH));
+      sheets.push({ count, rowH, blanks: slots - count });
+    }
+    return { pages, per, sheets };
+  }
+  return { GEO, surname, given, collate, plan };
+})();
+window.TROXO_PRINT = PRINT;
 
 const stepPct = c => { const { S, i } = stepInfo(c); return Math.max(6, Math.round(100 * i / S.length)); };
 const stepper = c => { const { S, i } = stepInfo(c);
@@ -74,6 +102,7 @@ function sortCases(list) {
   if (A.sortF === 'due') a.sort((x, y) => (dueOf(x) || '9999').localeCompare(dueOf(y) || '9999'));
   else if (A.sortF === 'recv') a.sort((x, y) => (y.receivedDate || '').localeCompare(x.receivedDate || ''));
   else if (A.sortF === 'plate') a.sort((x, y) => x.plate.localeCompare(y.plate));
+  else if (A.sortF === 'alpha') return PRINT.collate(a);
   else a.sort((x, y) => (x.state === 'closed') - (y.state === 'closed') || flowRank(x) - flowRank(y) || groupSort(groupOf(x) || 'wait')(x, y));
   return a;
 }
@@ -103,7 +132,7 @@ function renderCases() {
   $('#fsState').textContent = A.stateF === 'all' ? 'Όλες' : (ST[A.stateF] || {}).l || A.stateF;
   $('#fsFolder').textContent = A.folderF === 'all' ? 'Όλοι' : A.folderF;
   $('#fsInv').textContent = A.invF === 'all' ? 'Όλες' : A.invF === '0' ? 'Καμία' : A.invF;
-  $('#fsSort').textContent = { flow:'Ροή', due:'Προθεσμία', recv:'Παραλαβή', plate:'Πινακίδα' }[A.sortF];
+  $('#fsSort').textContent = { flow:'Ροή', due:'Προθεσμία', recv:'Παραλαβή', plate:'Πινακίδα', alpha:'Αλφαβ.' }[A.sortF];
   $('#btnClearF').hidden = A.stateF === 'all' && A.folderF === 'all' && A.invF === 'all' && !A.q;
   $('#btnSelMode').textContent = A.selMode ? '✕ Έξοδος επιλογής' : '☑ Επιλογή πολλών';
   renderViews();
@@ -271,7 +300,7 @@ E.plate.addEventListener('input', e => {
   el.setSelectionRange(np, np); checkPlate(el.value);
 });
 
-/* --- υπενθυμίσεις ανά πεδίο (μόνο σε επεξεργασία υπάρχουσας) --- */
+/* --- υπενθυμίσεις ανά πεδίο --- */
 const H = {};
 function setupHints() {
   Object.values(H).forEach(el => el.remove());
@@ -308,7 +337,6 @@ function updateHints() {
 }
 F.addEventListener('input', updateHints);
 
-/* --- προτάσεις παράβασης --- */
 let violCat = '';
 function renderViolChips() {
   $('#violChips').innerHTML = ['', ...CATS].map(c => {
@@ -358,7 +386,6 @@ $('#violSugX').onclick = () => { $('#violSug').hidden = true; };
 $('#fViolOther').addEventListener('input', () => { $('#violPicked').hidden = true; renderViolSug(); });
 $('#fViolOther').addEventListener('focus', () => { if ($('#fViol').value === 'custom') renderViolSug(); });
 
-/* --- προτάσεις υπηρεσίας --- */
 function svcRow(r, scope) {
   const uses = r.uses ? `<i class="uses">${r.uses} υποθέσεις</i>` : '';
   if (r.kind === 'official') return `<button type="button" class="sug-i" data-svc="${esc(r.name)}" data-scope="${scope}" style="display:block">
@@ -423,7 +450,6 @@ F.addEventListener('click', e => { const x = e.target.closest('.er .x'); if (x) 
 $('#addCall').onclick = () => $('#callRows').insertAdjacentHTML('beforeend', callRow({ d:todayStr(), r:'noanswer' }));
 $('#addAppt').onclick = () => $('#apptRows').insertAdjacentHTML('beforeend', apptRow({ b:todayStr(), d:'', s:'citizen' }));
 
-/* --- πρωτόκολλο: ΜΟΝΟ τα δύο τρέχοντα προθέματα --- */
 function fillProto(cur) {
   const opts = [];
   protoYears().forEach(y => PROTO_PREFIXES(y).forEach(p => opts.push(p)));
@@ -436,10 +462,7 @@ E.protocolNum.addEventListener('input', () => {
   const raw = String(E.protocolNum.value || '').trim();
   const sp = splitProtocol(raw);
   if (sp.prefix) { fillProto(sp.prefix); E.protocolNum.value = sp.num; updateHints(); return; }
-  if (!E.protocolPrefix.value) {
-    const p = autoPrefix(raw, yy2(todayStr()));
-    if (p) fillProto(p);
-  }
+  if (!E.protocolPrefix.value) { const p = autoPrefix(raw, yy2(todayStr())); if (p) fillProto(p); }
 });
 E.protocolPrefix.addEventListener('change', updateHints);
 E.service.addEventListener('change', () => { E.service.value = normText(E.service.value); });
@@ -490,10 +513,7 @@ function openForm(id, adv) {
     fillProto(''); E.protocolNum.value = ''; E.address.value = '';
     $('#plateWarning').hidden = true; E.manualState.value = 'auto';
   }
-  setupHints();
-  toggles();
-  updateHints();
-  dlgF.showModal();
+  setupHints(); toggles(); updateHints(); dlgF.showModal();
 }
 A.openForm = openForm;
 const showV = v => !v ? '—' : /^\d{4}-\d{2}-\d{2}$/.test(v) ? sd(v) : v === 'ok' ? 'βρέθηκε' : v === 'bad' ? 'δεν βρέθηκε' : v === 'transmittal' ? 'Διαβιβαστικό' : v === 'complaint' ? 'Μήνυση' : v;
@@ -702,7 +722,7 @@ document.addEventListener('click', e => {
     if (d.filter === 'state') openPick('Φάση', [{ v:'all', l:'Όλες', n:A.cases.length }].concat(Object.keys(ST).filter(k => sc[k]).map(k => ({ v:k, l:ST[k].l, n:sc[k] }))), A.stateF, v => { A.stateF = v; A.activeView = -1; render(); });
     else if (d.filter === 'folder') openPick('Φάκελος', [{ v:'all', l:'Όλοι', n:A.cases.length }].concat(Object.keys(fm).sort().map(f => ({ v:f, l:f, n:fm[f] }))), A.folderF, v => { A.folderF = v; A.activeView = -1; render(); });
     else if (d.filter === 'inv') openPick('Αριθμός προσκλήσεων', [{ v:'all', l:'Όλες' }, { v:'0', l:'Καμία', n:ic[0] }, { v:'1', l:'1 πρόσκληση', n:ic[1] }, { v:'2', l:'2 προσκλήσεις', n:ic[2] }, { v:'3', l:'3 προσκλήσεις', n:ic[3] }], A.invF, v => { A.invF = v; A.activeView = -1; render(); });
-    else openPick('Ταξινόμηση', [{ v:'flow', l:'Ροή «Σήμερα»' }, { v:'due', l:'Προθεσμία' }, { v:'recv', l:'Ημ. παραλαβής' }, { v:'plate', l:'Πινακίδα' }], A.sortF, v => { A.sortF = v; A.activeView = -1; render(); });
+    else openPick('Ταξινόμηση', [{ v:'flow', l:'Ροή «Σήμερα»' }, { v:'alpha', l:'Αλφαβητικά (επώνυμο)' }, { v:'due', l:'Προθεσμία' }, { v:'recv', l:'Ημ. παραλαβής' }, { v:'plate', l:'Πινακίδα' }], A.sortF, v => { A.sortF = v; A.activeView = -1; render(); });
     return;
   }
   if (d.open) { setView('case', d.open); return; }
@@ -778,15 +798,58 @@ $('#importFile').onchange = e => {
   };
   r.readAsText(file);
 };
-$('#btnPrint').onclick = () => {
-  let h = `<h1>ΚΑΤΑΣΤΑΣΗ ΥΠΟΘΕΣΕΩΝ</h1><div style="font-size:9px;margin-bottom:6px">Ημερομηνία: ${fmt(todayStr())} | Σύνολο: ${A.cases.length}</div>`
-    + '<table><thead><tr><th>Α/Α</th><th>Πινακίδα</th><th>Ονοματεπώνυμο</th><th>Τηλέφωνο</th><th>Άρθρο</th><th>Κατάσταση</th><th>Ραντεβού</th><th>Απόδοση</th><th>Προσκλ.</th><th>Φάκελος</th></tr></thead><tbody>';
-  sortCases(A.cases).forEach((c, i) => {
-    h += `<tr><td>${i + 1}</td><td><b>${esc(c.plate)}</b></td><td>${esc(c.name)}</td><td>${esc(c.phone || '—')}</td><td>${esc(c.vArticle || '—')}</td><td>${(ST[c.state] || {}).l || '—'}</td><td>${fmt(c.dates.appt)}</td><td>${fmt(c.dates.return)}</td><td>${invDone(c)}/3</td><td>${esc(c.folder || '—')}</td></tr>`;
+
+/* ---------- ΕΚΤΥΠΩΣΗ ---------- */
+function buildPrint() {
+  const list = PRINT.collate(A.cases);
+  const pl = PRINT.plan(list.length);
+  const cols = [
+    ['4%', 'Α/Α'], ['9%', 'Πινακίδα'], ['24%', 'Ονοματεπώνυμο'], ['10%', 'Τηλέφωνο'],
+    ['5%', 'Άρθρο'], ['16%', 'Κατάσταση'], ['8%', 'Ραντεβού'], ['8%', 'Απόδοση'],
+    ['6%', 'Προσκλ.'], ['10%', 'Φάκελος']
+  ];
+  const cg = '<colgroup>' + cols.map(c => `<col style="width:${c[0]}">`).join('') + '</colgroup>';
+  const th = '<thead><tr>' + cols.map((c, i) => `<th class="${i === 0 || i === 4 || i === 8 ? 'ctr' : ''}">${esc(c[1])}</th>`).join('') + '</tr></thead>';
+  const stamp = new Date().toLocaleDateString('el-GR') + ' ' + new Date().toLocaleTimeString('el-GR', { hour:'2-digit', minute:'2-digit' });
+  let idx = 0, html = '';
+  pl.sheets.forEach((sh, si) => {
+    let body = '';
+    for (let i = 0; i < sh.count; i++) {
+      const c = list[idx++];
+      const pl8 = normPlate(c.plate), pm = /^([Α-Ω]{3})(\d{4})$/.exec(pl8);
+      body += `<tr style="height:${sh.rowH.toFixed(2)}mm">
+        <td class="ctr">${idx}</td>
+        <td class="mono">${esc(pm ? pm[1] + '-' + pm[2] : (pl8 || '—'))}</td>
+        <td class="nm">${esc(c.name || '—')}</td>
+        <td class="mono">${esc(c.phone || '—')}</td>
+        <td class="ctr">${esc(c.vArticle || '—')}</td>
+        <td>${esc((ST[c.state] || {}).l || '—')}</td>
+        <td class="ctr">${esc(c.dates.appt ? sd(c.dates.appt) : '—')}</td>
+        <td class="ctr">${esc(c.dates.return ? sd(c.dates.return) : '—')}</td>
+        <td class="ctr">${invDone(c)}/3</td>
+        <td class="fo">${esc(c.folder || '—')}</td></tr>`;
+    }
+    for (let i = 0; i < sh.blanks; i++) {
+      body += `<tr class="blank" style="height:${sh.rowH.toFixed(2)}mm"><td class="ctr">&nbsp;</td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td></tr>`;
+    }
+    if (!list.length) body = `<tr style="height:${sh.rowH.toFixed(2)}mm"><td colspan="10" class="ctr">Δεν υπάρχουν υποθέσεις</td></tr>` + body;
+    html += `<section class="sheet">
+      <div class="sh"><div class="sh-t">ΚΑΤΑΣΤΑΣΗ ΥΠΟΘΕΣΕΩΝ · ΑΛΦΑΒΗΤΙΚΑ ΑΝΑ ΕΠΩΝΥΜΟ</div>
+        <div class="sh-m">${esc(stamp)} · Σύνολο ${list.length} · Σελίδα ${si + 1}/${pl.pages}</div></div>
+      <table>${cg}${th}<tbody>${body}</tbody></table>
+      <div class="sf"><span>Α.Τ. ΚΑΛΑΜΑΡΙΑΣ · Γρ. Παραβάσεων</span><span>Σελίδα ${si + 1} από ${pl.pages}</span></div>
+    </section>`;
   });
-  $('#printArea').innerHTML = h + '</tbody></table>';
-  print();
+  $('#printArea').innerHTML = html;
+  return pl;
+}
+$('#btnPrint').onclick = () => {
+  const pl = buildPrint();
+  toast('Εκτύπωση: ' + A.cases.length + ' υποθέσεις αλφαβητικά · ' + pl.pages + ' γεμάτα φύλλα', 'ok');
+  setTimeout(() => window.print(), 120);
 };
+window.addEventListener('afterprint', () => { const p = $('#printArea'); if (p) p.innerHTML = ''; });
+
 $('#btnDiag').onclick = () => {
   if (!window.troxoSelfTest) { toast('Δεν φορτώθηκε το selftest.js', 'err'); return; }
   const all = window.troxoSelfTest();

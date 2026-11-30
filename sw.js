@@ -1,6 +1,6 @@
 /* Ατομική προφόρτωση: αν λείπει έστω ένα βασικό αρχείο, η εγκατάσταση αποτυγχάνει
    και παραμένει η προηγούμενη πλήρης έκδοση — ποτέ μισή εφαρμογή. */
-const CACHE = 'troxonomika-32.0';
+const CACHE = 'troxonomika-34.0';
 const CORE = [
   './', './index.html',
   './violations.js', './services-data.js', './services.js', './data.js',

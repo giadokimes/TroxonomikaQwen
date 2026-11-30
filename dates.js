@@ -27,7 +27,6 @@ function shiftB(s) { const d = new Date(s + 'T12:00:00'); while (isNonWorking(is
 function addDays(s, n, dir) { if (!s) return ''; const d = new Date(s + 'T12:00:00'); d.setDate(d.getDate() + Number(n)); return dir === 'backward' ? shiftB(iso(d)) : shiftF(iso(d)); }
 const isDue = s => !!s && s <= todayStr();
 const yy2 = d => String(d || todayStr()).slice(2, 4);
-/* Μόνο δύο προθέματα, στο έτος της ΣΗΜΕΡΙΝΗΣ ημερομηνίας. */
 const PROTO_PREFIXES = yr => ['2515/11-' + yr + '/', '2517/4-' + yr + '/'];
 const protoYears = () => [String(new Date().getFullYear()).slice(2)];
 const splitProtocol = p => {

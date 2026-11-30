@@ -1,9 +1,9 @@
-/* Αυτοέλεγχος ενοτήτων, δεδομένων, ημερομηνιών, parser, πρόσκλησης, UI. */
+/* Αυτοέλεγχος ενοτήτων, δεδομένων, ημερομηνιών, parser, πρόσκλησης, εκτύπωσης, UI. */
 window.troxoSelfTest = (() => {
 'use strict';
 return function run() {
   const A = window.TROXO_APP, D = window.TROXO_DATES, FL = window.TROXO_FLOW,
-        P = window.OcrParser, DX = window.TROXO_DOCX, T = window.TROXO;
+        P = window.OcrParser, DX = window.TROXO_DOCX, T = window.TROXO, PR = window.TROXO_PRINT;
   const R = [];
   const ok = (n, c, d) => R.push({ name:n, pass:!!c, detail:d || '' });
   const eq = (n, a, b) => ok(n, a === b, 'αναμενόταν ' + JSON.stringify(b) + ', βρέθηκε ' + JSON.stringify(a));
@@ -155,7 +155,7 @@ return function run() {
     eq('Ημέρες αριθμητικά', F('αφαίρεση της άδειας ικανότητας οδήγησης για 40 ημέρες').removalDays, 40);
     eq('Σύντομη μορφή ΤΤ', F('ΤΤ ΘΕΡΜΗΣ ΠΡΟΣ ΑΣΤΥΝΟΜΙΚΟ ΤΜΗΜΑ ΚΑΛΑΜΑΡΙΑΣ').service, 'Τμήμα Τροχαίας Θέρμης');
     eq('Σύντομη μορφή ΑΤ', F('ΑΤ ΩΡΑΙΟΚΑΣΤΡΟΥ ΠΡΟΣ ΑΣΤΥΝΟΜΙΚΟ ΤΜΗΜΑ ΚΑΛΑΜΑΡΙΑΣ').service, 'Αστυνομικό Τμήμα Ωραιοκάστρου');
-    eq('Αποστολέας πάνω από το ΠΡΟΣ', F('ΠΡΟΣ ΤΜΗΜΑ ΤΡΟΧΑΙΑΣ ΒΟΛΟΥ απο ΑΣΤΥΝΟΜΙΚΟ ΤΜΗΜΑ ΚΑΛΑΜΑΡΙΑΣ ΤΜΗΜΑ ΤΡΟΧΑΙΑΣ ΛΗΤΗΣ').service, 'Τμήμα Τροχαίας Λητής');
+    eq('Αποστολέας πάνω από το ΠΡΟΣ', F('ΤΜΗΜΑ ΤΡΟΧΑΙΑΣ ΛΗΤΗΣ ΠΡΟΣ ΑΣΤΥΝΟΜΙΚΟ ΤΜΗΜΑ ΚΑΛΑΜΑΡΙΑΣ κοινοποίηση ΤΜΗΜΑ ΤΡΟΧΑΙΑΣ ΒΟΛΟΥ').service, 'Τμήμα Τροχαίας Λητής');
     const FIX = 'ΤΜΗΜΑ ΤΡΟΧΑΙΑΣ ΒΟΛΟΥ ΠΡΟΣ ΑΣΤΥΝΟΜΙΚΟ ΤΜΗΜΑ ΚΑΛΑΜΑΡΙΑΣ την υπ\' αριθ. 625300252250 από 28/09/2026 πράξη βεβαίωσης, καθότι ο οδηγός του υπ\' αριθ. ΒΟΟ-5701 Ι.Χ.Ε. αυτοκινήτου με στοιχεία ιδιοκτήτη ΕΥΦΡΑΙΜΙΑΔΗΣ Ευάγγελος του Νικολάου, κάτοικος Καλαμαριάς, οδός Φιλαδελφείας 22, στις 28/09/2026 και ώρα 14:00 στην 39+370 χ/θ της Π.Ε.Ο. Λάρισας - Βόλου διαπιστώθηκε να κινείται με ταχύτητα 88 χ/ω αντί του ανώτατου επιτρεπόμενου ορίου των 50 χ/ω, κατά παράβαση του άρθρου 24ς9αγ. προβείτε ΑΜΕΣΑ στην αφαίρεση της άδειας ικανότητας οδήγησης για τριάντα (30) ημέρες. παρακαλούμε για την εφαρμογή των διατάξεων 169 Π.Κ. (απείθεια).';
     const f = F(FIX);
     eq('Πινακίδα', f.plate, 'ΒΟΟ5701');
@@ -193,6 +193,28 @@ return function run() {
     eq('CRC32', DX.crc32(DX.u8s('123456789')), 0xCBF43926);
   }
 
+  /* --- εκτύπωση --- */
+  if (PR) {
+    const demo = [
+      { name:'ΝΙΚΟΛΑΟΥ ΔΗΜΗΤΡΙΟΣ ΤΟΥ ΧΡΗΣΤΟΥ', plate:'ΑΒΕ1234' },
+      { name:'ΑΘΑΝΑΣΙΟΥ ΧΡΗΣΤΟΣ', plate:'ΙΚΑ2846' },
+      { name:'ΒΑΣΙΛΕΙΟΥ ΕΛΕΝΗ', plate:'ΜΝΗ7315' },
+      { name:'ΑΘΑΝΑΣΙΟΥ ΑΙΚΑΤΕΡΙΝΗ', plate:'ΡΥΧ6273' }
+    ];
+    const sorted = PR.collate(demo).map(c => PR.surname(c.name));
+    eq('Εκτύπωση: αλφαβητική σειρά επωνύμων', sorted.join('|'), 'ΑΘΑΝΑΣΙΟΥ|ΑΘΑΝΑΣΙΟΥ|ΒΑΣΙΛΕΙΟΥ|ΝΙΚΟΛΑΟΥ');
+    eq('Εκτύπωση: δευτερεύον κριτήριο όνομα', PR.collate(demo)[0].name, 'ΑΘΑΝΑΣΙΟΥ ΑΙΚΑΤΕΡΙΝΗ');
+    eq('Επώνυμο αγνοεί πατρώνυμο', PR.surname('ΠΑΠΑΔΟΠΟΥΛΟΣ ΓΕΩΡΓΙΟΣ ΤΟΥ ΝΙΚΟΛΑΟΥ'), 'ΠΑΠΑΔΟΠΟΥΛΟΣ');
+    const p61 = PR.plan(61);
+    eq('Εκτύπωση: 61 → 3 φύλλα', p61.pages, 3);
+    ok('Εκτύπωση: κάθε φύλλο γεμάτο', p61.sheets.every(s => (s.count + s.blanks) * s.rowH >= 160));
+    ok('Εκτύπωση: χωρίς κενές γραμμές σε πλήθος δεδομένων', p61.sheets.every(s => s.blanks === 0));
+    eq('Εκτύπωση: άθροισμα εγγραφών', p61.sheets.reduce((s, x) => s + x.count, 0), 61);
+    const p5 = PR.plan(5);
+    ok('Λίγες εγγραφές: συμπλήρωση φύλλου', (p5.sheets[0].count + p5.sheets[0].blanks) * p5.sheets[0].rowH >= 150);
+    ok('Κενή λίστα: 1 φύλλο', PR.plan(0).pages === 1);
+  }
+
   /* --- ζωντανός έλεγχος UI --- */
   const c0 = A.cases.find(c => c.state !== 'closed');
   if (c0) {
@@ -201,8 +223,7 @@ return function run() {
     ok('Κάρτα: χωρίς κουτί ελλείψεων', !$('#caseBody').innerHTML.includes('Λείπουν για την πρόσκληση'));
     A.view = pv; A.openId = pi; A.render();
     A.openForm(c0.id, true);
-    const hints = document.querySelectorAll('#caseForm .fhint').length;
-    eq('Υπενθυμίσεις ανά πεδίο', hints, 8);
+    eq('Υπενθυμίσεις ανά πεδίο', document.querySelectorAll('#caseForm .fhint').length, 8);
     const opts = [...document.querySelectorAll('#caseForm select[name=protocolPrefix] option')].filter(o => o.value);
     ok('Πρωτόκολλο: 2 προθέματα (+ αποθηκευμένο)', opts.length >= 2 && opts.length <= 3, opts.length + '');
     ok('Τρέχον έτος στα προθέματα', opts.some(o => o.value.includes('-' + Y + '/')));
