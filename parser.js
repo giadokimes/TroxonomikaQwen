@@ -168,7 +168,7 @@ function findService(flat) {
   for (const p of pats) {
     let m; while ((m = p.re.exec(flat))) {
       const c = m[1].toUpperCase();
-      if (c.length < 3 || BAD.test(c) || !/[ΑΕΙΟΥΩ]/.test(c)) continue;
+      if (c.length < 3 || BAD.test(c) || !/[ΑΕΗΙΟΥΩ]/.test(c)) continue;
       const tail = CITY_TITLE[c] || (c.charAt(0) + c.slice(1).toLowerCase());
       const full = p.full + ' ' + tail;
       found.push({ full: normService(full) || full, before: prosIdx < 0 ? true : m.index < prosIdx, idx: m.index });
@@ -185,9 +185,9 @@ function findService(flat) {
 const BLACKN = new Set(['ΙΔΙΟΚΤΗΤΗ','ΟΔΟΣ','ΟΔΟΥ','ΚΑΤΟΙΚΟΣ','ΚΑΤΟΙΚΙΑΣ','ΠΕΡΙΦΕΡΕΙΑ','ΔΙΚΑΙΟΔΟΣΙΑΣ','ΑΥΤΟΚΙΝΗΤΟΥ','ΙΧΕ','ΑΡΙΘ','ΠΡΑΞΗ','ΚΛΗΣΗ','ΟΔΗΓΟΣ','ΟΔΗΓΟΥ','ΔΗΛΩΣΗ','ΥΠΕΥΘΥΝΗ','ΠΡΟΣΚΛΗΣΗ','ΠΑΡΑΒΑΤΗ','ΠΑΡΑΒΑΤΗΣ','ΠΑΡΑΒΑΣΗΣ','ΠΑΡΑΒΑΣΗ','ΗΜΕΡΟΜΗΝΙΑ','ΤΑΧΥΤΗΤΑ','ΟΡΙΟΥ','ΤΜΗΜΑ','ΤΡΟΧΑΙΑΣ','ΑΣΤΥΝΟΜΙΚΟ','ΔΙΕΥΘΥΝΣΗ','ΑΡΧΗΓΕΙΟ','ΕΛΛΗΝΙΚΗ','ΔΗΜΟΚΡΑΤΙΑ','ΠΡΟΣ','ΘΕΜΑ','ΣΧΕΤ','ΑΝΤΙΤΥΠΑ','ΕΚΘΕΣΗ','ΑΦΑΙΡΕΣΗ','ΧΡΟΝΟ','ΔΙΑΣΤΗΜΑ','ΑΜΕΣΑ','ΠΡΟΒΕΙΤΕ','ΣΤΗΝ','ΣΤΟ','ΤΗΣ','ΤΟΥ','ΚΑΤΑ','ΑΠΟ']);
 const nameOk = t => {
   const u = String(t).toUpperCase();
-  if (u.length < 3 || u.length > 16 || !/^[Α-Ω]+$/.test(u) || BLACKN.has(u) || !/[ΑΕΙΟΥΩ]/.test(u)) return false;
+  if (u.length < 3 || u.length > 16 || !/^[Α-Ω]+$/.test(u) || BLACKN.has(u) || !/[ΑΕΗΙΟΥΩ]/.test(u)) return false;
   const L = [...u];
-  return 1 - L.filter(c => /[ΑΕΙΟΥΩ]/.test(c)).length / L.length <= 0.85;
+  return 1 - L.filter(c => /[ΑΕΗΙΟΥΩ]/.test(c)).length / L.length <= 0.85;
 };
 function findOwner(flat) {
   const re = /(?:στοιχεια\s+)?[α-ω]{0,4}διοκ[α-ω]{0,12}/ig; let m;
@@ -224,7 +224,7 @@ function findOwner2(flat) {
    ③ Δουλεύει και χωρίς λέξη-κλειδί, με δομή «όνομα + αριθμός» μετά από κόμμα.
    ④ Ανέχεται παρεμβολή «αριθ.» / «αρ.».
    ⑤ Δυναμικό παράθυρο 420 → 900 → 1600 χαρακτήρες. */
-const STOK = "[Α-Ωα-ωA-Za-z][Α-Ωα-ωA-Za-z.\\-']*";
+const STOK = "[Α-Ωα-ωA-Za-z][Α-Ωα-ωA-Za-z.\\-'΄ʹ]*";
 const STREET = '(' + STOK + '(?:\\s+' + STOK + '){0,5})';
 const HOUSE = '(\\d{1,4}[Α-Ωα-ω]?(?:\\s*[-–]\\s*\\d{1,3})?)';
 const ARN = "(?:\\s*(?:αριθ(?:μος|μο|μ)?\\.?|αρ\\.?)\\s*|\\s+)";
@@ -245,7 +245,7 @@ function streetOk(s) {
   if (raw.length < 3 || raw.length > 60) return false;
   const toks = raw.split(' ').map(t => t.replace(/[.\-'']/g, '').toUpperCase());
   if (toks.some(t => BAD_STREET.has(t))) return false;
-  if (!toks.some(t => t.length >= 4 && /[ΑΕΙΟΥΩ]/.test(t))) return false;
+  if (!toks.some(t => t.length >= 4 && /[ΑΕΗΙΟΥΩ]/.test(t))) return false;
   return true;
 }
 function houseOk(n) {
